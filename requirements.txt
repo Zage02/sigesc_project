@@ -1,0 +1,60 @@
+# Django e extensões
+Django
+djangorestframework
+django-cors-headers
+django-filter
+django-extensions
+django-crispy-forms
+crispy-bootstrap5
+django-allauth
+django-environ
+django-import-export
+django-widget-tweaks
+django-tables2
+django-htmx
+django-debug-toolbar
+
+# PostgreSQL
+psycopg2-binary
+
+# Processamento de dados
+pandas
+numpy
+openpyxl
+xlsxwriter
+
+# PDF e relatórios
+reportlab
+xhtml2pdf
+weasyprint
+
+# Utilitários
+python-dateutil
+Pillow
+python-decouple
+celery
+redis
+
+# Validações e formatação
+phonenumbers
+python-stdnum
+
+# Segurança
+django-axes
+django-two-factor-auth
+
+# API
+drf-spectacular
+djangorestframework-simplejwt
+
+# Testes
+pytest
+pytest-django
+factory-boy
+coverage
+
+# Produção
+gunicorn
+whitenoise
+
+

@@ -1,0 +1,150 @@
+# SIGESC - Sistema de Gestão Escolar Angola
+# Docker Compose para desenvolvimento e produção
+
+version: '3.8'
+
+services:
+  # Banco de dados PostgreSQL
+  db:
+    image: postgres:15-alpine
+    container_name: sigesc_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-sigesc_db}
+      POSTGRES_USER: ${DB_USER:-sigesc_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sigesc_password_2024}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sigesc_user} -d ${DB_NAME:-sigesc_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Cache Redis
+  redis:
+    image: redis:7-alpine
+    container_name: sigesc_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Aplicação Django
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sigesc_web
+    restart: unless-stopped
+    environment:
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY:-sua-chave-secreta-aqui-mude-em-producao}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      - DATABASE_URL=postgres://${DB_USER:-sigesc_user}:${DB_PASSWORD:-sigesc_password_2024}@db:5432/${DB_NAME:-sigesc_db}
+      - REDIS_URL=redis://redis:6379/0
+      - DEFAULT_CURRENCY=AOA
+      - CURRENCY_SYMBOL=Kz
+      - DEFAULT_TIMEZONE=Africa/Luanda
+      - DEFAULT_LANGUAGE=pt-ao
+      - COUNTRY_CODE=AO
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn --bind 0.0.0.0:8000 --workers 3 --timeout 120 config.wsgi:application"
+
+  # Celery Worker (opcional - para tarefas assíncronas)
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sigesc_celery
+    restart: unless-stopped
+    environment:
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY:-sua-chave-secreta-aqui-mude-em-producao}
+      - DATABASE_URL=postgres://${DB_USER:-sigesc_user}:${DB_PASSWORD:-sigesc_password_2024}@db:5432/${DB_NAME:-sigesc_db}
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A config worker -l info
+    profiles:
+      - with-celery
+
+  # Celery Beat (opcional - para tarefas agendadas)
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sigesc_celery_beat
+    restart: unless-stopped
+    environment:
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY:-sua-chave-secreta-aqui-mude-em-producao}
+      - DATABASE_URL=postgres://${DB_USER:-sigesc_user}:${DB_PASSWORD:-sigesc_password_2024}@db:5432/${DB_NAME:-sigesc_db}
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A config beat -l info
+    profiles:
+      - with-celery
+
+  # Nginx (produção)
+  nginx:
+    image: nginx:alpine
+    container_name: sigesc_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - static_volume:/app/staticfiles:ro
+      - media_volume:/app/media:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - web
+    profiles:
+      - production
+
+volumes:
+  postgres_data:
+    name: sigesc_postgres_data
+  redis_data:
+    name: sigesc_redis_data
+  static_volume:
+    name: sigesc_static
+  media_volume:
+    name: sigesc_media
+
+networks:
+  default:
+    name: sigesc_network

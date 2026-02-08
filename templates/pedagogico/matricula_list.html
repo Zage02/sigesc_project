@@ -1,0 +1,272 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Matrículas - SIGESC{% endblock %}
+
+{% block page_title %}Matrículas{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="#">Pedagógico</a></li>
+<li class="breadcrumb-item active">Matrículas</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Pesquisar aluno...">
+                    </div>
+                    <div class="col-md-2">
+                        <select name="ano_letivo" class="form-select select2">
+                            <option value="">Ano Letivo</option>
+                            {% for ano in anos_letivos %}
+                            <option value="{{ ano.id }}" {% if request.GET.ano_letivo == ano.id|stringformat:"i" %}selected{% endif %}>{{ ano.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="classe" class="form-select select2">
+                            <option value="">Classe</option>
+                            {% for classe in classes %}
+                            <option value="{{ classe.id }}" {% if request.GET.classe == classe.id|stringformat:"i" %}selected{% endif %}>{{ classe.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="turma" class="form-select select2">
+                            <option value="">Turma</option>
+                            {% for turma in turmas %}
+                            <option value="{{ turma.id }}" {% if request.GET.turma == turma.id|stringformat:"i" %}selected{% endif %}>{{ turma.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="status" class="form-select">
+                            <option value="">Status</option>
+                            <option value="activa" {% if request.GET.status == 'activa' %}selected{% endif %}>Activa</option>
+                            <option value="cancelada" {% if request.GET.status == 'cancelada' %}selected{% endif %}>Cancelada</option>
+                            <option value="transferida" {% if request.GET.status == 'transferida' %}selected{% endif %}>Transferida</option>
+                            <option value="concluida" {% if request.GET.status == 'concluida' %}selected{% endif %}>Concluída</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-journal-check"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.total|default:0 }}</h3>
+                        <small class="text-muted">Total Matrículas</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-success-subtle text-success">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.activas|default:0 }}</h3>
+                        <small class="text-muted">Activas</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-info-subtle text-info">
+                        <i class="bi bi-person-plus"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.novas_mes|default:0 }}</h3>
+                        <small class="text-muted">Novas este Mês</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-warning-subtle text-warning">
+                        <i class="bi bi-arrow-left-right"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.transferencias|default:0 }}</h3>
+                        <small class="text-muted">Transferências</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">Lista de Matrículas</h5>
+        <div class="btn-group">
+            <a href="{% url 'pedagogico:matricula_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Nova Matrícula
+            </a>
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="bi bi-download me-1"></i>Exportar
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="?{{ request.GET.urlencode }}&export=xlsx"><i class="bi bi-file-excel me-2"></i>Excel</a></li>
+                <li><a class="dropdown-item" href="?{{ request.GET.urlencode }}&export=pdf"><i class="bi bi-file-pdf me-2"></i>PDF</a></li>
+                <li><a class="dropdown-item" href="?{{ request.GET.urlencode }}&export=csv"><i class="bi bi-file-csv me-2"></i>CSV</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="matriculasTable">
+                <thead>
+                    <tr>
+                        <th>Nº Matrícula</th>
+                        <th>Aluno</th>
+                        <th>Classe/Turma</th>
+                        <th>Ano Letivo</th>
+                        <th>Data Matrícula</th>
+                        <th>Tipo</th>
+                        <th>Status</th>
+                        <th width="120">Acções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for matricula in matriculas %}
+                    <tr>
+                        <td><strong>{{ matricula.numero }}</strong></td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if matricula.aluno.foto %}
+                                <img src="{{ matricula.aluno.foto.url }}" class="avatar-sm me-2" alt="{{ matricula.aluno.nome }}">
+                                {% else %}
+                                <div class="avatar-sm bg-secondary me-2">
+                                    <span class="text-white">{{ matricula.aluno.nome|slice:":1" }}</span>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div>{{ matricula.aluno.nome }}</div>
+                                    <small class="text-muted">{{ matricula.aluno.numero_processo }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ matricula.turma.classe.nome }} - {{ matricula.turma.nome }}</td>
+                        <td>{{ matricula.ano_letivo.nome }}</td>
+                        <td>{{ matricula.data_matricula|date:"d/m/Y" }}</td>
+                        <td>
+                            {% if matricula.tipo == 'nova' %}
+                            <span class="badge bg-primary">Nova</span>
+                            {% elif matricula.tipo == 'renovacao' %}
+                            <span class="badge bg-info">Renovação</span>
+                            {% elif matricula.tipo == 'transferencia' %}
+                            <span class="badge bg-warning">Transferência</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if matricula.status == 'activa' %}
+                            <span class="badge bg-success">Activa</span>
+                            {% elif matricula.status == 'cancelada' %}
+                            <span class="badge bg-danger">Cancelada</span>
+                            {% elif matricula.status == 'transferida' %}
+                            <span class="badge bg-warning">Transferida</span>
+                            {% elif matricula.status == 'concluida' %}
+                            <span class="badge bg-info">Concluída</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'pedagogico:matricula_detail' matricula.pk %}" class="btn btn-outline-info" title="Ver">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'pedagogico:matricula_update' matricula.pk %}" class="btn btn-outline-primary" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-danger" title="Eliminar" 
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal" 
+                                        data-id="{{ matricula.pk }}" data-nome="{{ matricula.numero }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <i class="bi bi-journal-x display-4 text-muted"></i>
+                            <p class="text-muted mt-2">Nenhuma matrícula encontrada</p>
+                            <a href="{% url 'pedagogico:matricula_create' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1"></i>Registar Primeira Matrícula
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'components/pagination.html' with page_obj=matriculas %}
+    </div>
+</div>
+
+<!-- Modal Eliminar -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmar Eliminação</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Tem certeza que deseja eliminar a matrícula <strong id="deleteNome"></strong>?</p>
+                <p class="text-danger"><small>Esta acção não pode ser desfeita.</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form id="deleteForm" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('deleteModal').addEventListener('show.bs.modal', function (event) {
+    var button = event.relatedTarget;
+    var id = button.getAttribute('data-id');
+    var nome = button.getAttribute('data-nome');
+    document.getElementById('deleteNome').textContent = nome;
+    document.getElementById('deleteForm').action = "{% url 'pedagogico:matricula_list' %}" + id + "/delete/";
+});
+</script>
+{% endblock %}

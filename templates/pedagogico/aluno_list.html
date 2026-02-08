@@ -1,0 +1,296 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Alunos{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb" class="px-4 pt-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item">Pedagógico</li>
+        <li class="breadcrumb-item active">Alunos</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center px-4 py-3">
+    <div>
+        <h1 class="h3 mb-0 fw-bold text-dark">Alunos</h1>
+        <p class="text-muted mb-0">Gestão de alunos da escola</p>
+    </div>
+    <div class="d-flex gap-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-download me-1"></i>Exportar
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'pedagogico:aluno_export' %}?format=xlsx">
+                    <i class="bi bi-file-earmark-excel me-2 text-success"></i>Excel
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'pedagogico:aluno_export' %}?format=pdf">
+                    <i class="bi bi-file-earmark-pdf me-2 text-danger"></i>PDF
+                </a></li>
+            </ul>
+        </div>
+        <a href="{% url 'pedagogico:aluno_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Novo Aluno
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Filtros -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Pesquisar</label>
+                <input type="text" name="q" class="form-control" placeholder="Nome, nº processo..." 
+                       value="{{ request.GET.q }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Classe</label>
+                <select name="classe" class="form-select">
+                    <option value="">Todas</option>
+                    {% for classe in classes %}
+                    <option value="{{ classe.id }}" {% if request.GET.classe == classe.id|stringformat:'s' %}selected{% endif %}>
+                        {{ classe }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Turma</label>
+                <select name="turma" class="form-select">
+                    <option value="">Todas</option>
+                    {% for turma in turmas %}
+                    <option value="{{ turma.id }}" {% if request.GET.turma == turma.id|stringformat:'s' %}selected{% endif %}>
+                        {{ turma }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Sexo</label>
+                <select name="sexo" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="M" {% if request.GET.sexo == 'M' %}selected{% endif %}>Masculino</option>
+                    <option value="F" {% if request.GET.sexo == 'F' %}selected{% endif %}>Feminino</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="ACTIVO" {% if request.GET.status == 'ACTIVO' %}selected{% endif %}>Activo</option>
+                    <option value="INACTIVO" {% if request.GET.status == 'INACTIVO' %}selected{% endif %}>Inactivo</option>
+                    <option value="TRANSFERIDO" {% if request.GET.status == 'TRANSFERIDO' %}selected{% endif %}>Transferido</option>
+                </select>
+            </div>
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>Filtrar
+                </button>
+                <a href="{% url 'pedagogico:aluno_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg me-1"></i>Limpar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Estatísticas Rápidas -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 bg-primary-subtle">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0 fw-bold text-primary">{{ total_alunos|default:"0" }}</h3>
+                        <small class="text-muted">Total de Alunos</small>
+                    </div>
+                    <i class="bi bi-people fs-2 text-primary opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 bg-success-subtle">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0 fw-bold text-success">{{ alunos_activos|default:"0" }}</h3>
+                        <small class="text-muted">Alunos Activos</small>
+                    </div>
+                    <i class="bi bi-check-circle fs-2 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 bg-info-subtle">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0 fw-bold text-info">{{ alunos_masculino|default:"0" }}</h3>
+                        <small class="text-muted">Masculino</small>
+                    </div>
+                    <i class="bi bi-gender-male fs-2 text-info opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 bg-warning-subtle">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0 fw-bold text-warning">{{ alunos_feminino|default:"0" }}</h3>
+                        <small class="text-muted">Feminino</small>
+                    </div>
+                    <i class="bi bi-gender-female fs-2 text-warning opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabela de Alunos -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 50px;">#</th>
+                        <th>Aluno</th>
+                        <th>Nº Processo</th>
+                        <th>Classe/Turma</th>
+                        <th>Sexo</th>
+                        <th>Idade</th>
+                        <th>Encarregado</th>
+                        <th>Status</th>
+                        <th class="text-center" style="width: 130px;">Acções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for aluno in object_list %}
+                    <tr>
+                        <td>
+                            {% if aluno.foto %}
+                            <img src="{{ aluno.foto.url }}" class="rounded-circle" width="40" height="40" 
+                                 style="object-fit: cover;">
+                            {% else %}
+                            <div class="avatar-sm bg-primary-subtle text-primary rounded-circle">
+                                {{ aluno.nome|slice:":1"|upper }}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'pedagogico:aluno_detail' aluno.pk %}" class="text-decoration-none">
+                                <span class="fw-medium">{{ aluno.nome }}</span>
+                            </a>
+                            <br>
+                            <small class="text-muted">{{ aluno.data_nascimento|date:"d/m/Y" }}</small>
+                        </td>
+                        <td><span class="badge bg-secondary">{{ aluno.numero_processo }}</span></td>
+                        <td>
+                            {% if aluno.matricula_actual %}
+                            {{ aluno.matricula_actual.turma.classe }} - {{ aluno.matricula_actual.turma.designacao }}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if aluno.sexo == 'M' %}info{% else %}warning{% endif %}-subtle 
+                                         text-{% if aluno.sexo == 'M' %}info{% else %}warning{% endif %}">
+                                {{ aluno.get_sexo_display }}
+                            </span>
+                        </td>
+                        <td>{{ aluno.idade }} anos</td>
+                        <td>
+                            <span class="d-block">{{ aluno.encarregado_nome|truncatechars:20|default:"-" }}</span>
+                            <small class="text-muted">{{ aluno.encarregado_telefone|default:"" }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if aluno.status == 'ACTIVO' %}success{% elif aluno.status == 'INACTIVO' %}secondary{% else %}warning{% endif %}">
+                                {{ aluno.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'pedagogico:aluno_detail' aluno.pk %}" 
+                                   class="btn btn-outline-info" title="Ver">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'pedagogico:aluno_update' aluno.pk %}" 
+                                   class="btn btn-outline-warning" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-danger" 
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal{{ aluno.pk }}"
+                                        title="Eliminar">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Modal Exclusão -->
+                            <div class="modal fade" id="deleteModal{{ aluno.pk }}" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header border-0">
+                                            <h5 class="modal-title text-danger">
+                                                <i class="bi bi-exclamation-triangle me-2"></i>Confirmar Exclusão
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body text-center py-4">
+                                            <p>Eliminar o aluno <strong>{{ aluno.nome }}</strong>?</p>
+                                            <p class="text-muted small">Esta acção não pode ser desfeita.</p>
+                                        </div>
+                                        <div class="modal-footer border-0">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                                Cancelar
+                                            </button>
+                                            <form method="post" action="{% url 'pedagogico:aluno_delete' aluno.pk %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger">
+                                                    <i class="bi bi-trash me-1"></i>Eliminar
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="bi bi-people fs-1 text-muted d-block mb-3"></i>
+                            <h5 class="text-muted">Nenhum aluno encontrado</h5>
+                            <p class="text-muted">Comece adicionando o primeiro aluno.</p>
+                            <a href="{% url 'pedagogico:aluno_create' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1"></i>Novo Aluno
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Paginação -->
+    {% if page_obj %}
+    <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">
+        <small class="text-muted">
+            Mostrando {{ page_obj.start_index }}-{{ page_obj.end_index }} de {{ page_obj.paginator.count }} alunos
+        </small>
+        {% include 'components/pagination.html' %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

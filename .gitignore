@@ -1,0 +1,115 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+*.pot
+*.pyc
+media/
+staticfiles/
+
+# Ambiente virtual
+venv/
+ENV/
+env/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# Ambiente
+.env
+.env.local
+.env.*.local
+*.env
+
+# Testes
+.coverage
+htmlcov/
+.tox/
+.nox/
+.pytest_cache/
+coverage.xml
+*.cover
+.hypothesis/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.bak
+*.tmp
+*.temp
+
+# Logs
+logs/
+*.log
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Cache
+*.cache
+.cache/
+redis_data/
+
+# Arquivos temporários
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Uploads de desenvolvimento
+uploads/
+media/uploads/
+
+# Node (se usado para frontend)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Docker
+.docker/
+
+# Backups
+*.bak
+*.backup
+backups/
+
+# Migrations (descomente se quiser ignorar)
+# */migrations/*.py
+# !*/migrations/__init__.py
+
+# Secrets
+secrets/
+*.pem
+*.key

@@ -1,0 +1,259 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Financeiro{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb" class="px-4 pt-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item active">Financeiro</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center px-4 py-3">
+    <div>
+        <h1 class="h3 mb-0 fw-bold text-dark">Dashboard Financeiro</h1>
+        <p class="text-muted mb-0">Resumo financeiro da escola</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'financeiro:pagamento_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Novo Pagamento
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Cards Resumo -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Receita do Mês</h6>
+                        <h3 class="mb-0 fw-bold text-success">{{ receita_mes|floatformat:0|default:"0" }} Kz</h3>
+                        <small class="text-muted">{{ total_pagamentos_mes|default:"0" }} pagamentos</small>
+                    </div>
+                    <div class="stats-icon bg-success-subtle text-success">
+                        <i class="bi bi-arrow-up-circle fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-danger">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Propinas em Atraso</h6>
+                        <h3 class="mb-0 fw-bold text-danger">{{ valor_atraso|floatformat:0|default:"0" }} Kz</h3>
+                        <small class="text-muted">{{ total_atraso|default:"0" }} alunos</small>
+                    </div>
+                    <div class="stats-icon bg-danger-subtle text-danger">
+                        <i class="bi bi-exclamation-triangle fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">A Receber</h6>
+                        <h3 class="mb-0 fw-bold text-warning">{{ a_receber|floatformat:0|default:"0" }} Kz</h3>
+                        <small class="text-muted">Propinas pendentes</small>
+                    </div>
+                    <div class="stats-icon bg-warning-subtle text-warning">
+                        <i class="bi bi-clock-history fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Caixa Actual</h6>
+                        <h3 class="mb-0 fw-bold text-primary">{{ saldo_caixa|floatformat:0|default:"0" }} Kz</h3>
+                        <small class="text-muted">Saldo disponível</small>
+                    </div>
+                    <div class="stats-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-safe fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Gráfico Receitas -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-0">
+                <h5 class="mb-0 fw-semibold">Receitas por Mês</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="receitasChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Distribuição por Tipo -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-0">
+                <h5 class="mb-0 fw-semibold">Receitas por Tipo</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="tipoReceitasChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Últimos Pagamentos -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">Últimos Pagamentos</h5>
+                <a href="{% url 'financeiro:pagamento_list' %}" class="btn btn-sm btn-outline-primary">Ver Todos</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Aluno</th>
+                                <th>Valor</th>
+                                <th>Data</th>
+                                <th>Recibo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pag in ultimos_pagamentos %}
+                            <tr>
+                                <td>{{ pag.aluno.nome|truncatechars:25 }}</td>
+                                <td class="fw-semibold text-success">{{ pag.valor|floatformat:2 }} Kz</td>
+                                <td>{{ pag.data|date:"d/m/Y" }}</td>
+                                <td><span class="badge bg-secondary">{{ pag.numero_recibo }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">Nenhum pagamento</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Propinas em Atraso -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold text-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Propinas em Atraso
+                </h5>
+                <a href="{% url 'financeiro:propina_list' %}?status=ATRASADA" class="btn btn-sm btn-outline-danger">Ver Todas</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Aluno</th>
+                                <th>Mês</th>
+                                <th>Valor</th>
+                                <th>Dias</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prop in propinas_atraso %}
+                            <tr>
+                                <td>{{ prop.matricula.aluno.nome|truncatechars:20 }}</td>
+                                <td>{{ prop.get_mes_display }}/{{ prop.ano }}</td>
+                                <td class="fw-semibold text-danger">{{ prop.valor_total|floatformat:2 }} Kz</td>
+                                <td>
+                                    <span class="badge bg-danger">{{ prop.dias_atraso }} dias</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    <i class="bi bi-check-circle fs-1 text-success d-block mb-2"></i>
+                                    Nenhuma propina em atraso!
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Gráfico de Receitas
+const receitasCtx = document.getElementById('receitasChart').getContext('2d');
+new Chart(receitasCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+        datasets: [{
+            label: 'Receitas (Kz)',
+            data: {{ receitas_mes|default:"[0,0,0,0,0,0,0,0,0,0,0,0]"|safe }},
+            backgroundColor: 'rgba(34, 197, 94, 0.8)',
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { display: true } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// Gráfico Tipo Receitas
+const tipoCtx = document.getElementById('tipoReceitasChart').getContext('2d');
+new Chart(tipoCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Propinas', 'Matrículas', 'Taxas', 'Outros'],
+        datasets: [{
+            data: {{ receitas_tipo|default:"[60, 20, 15, 5]"|safe }},
+            backgroundColor: ['#3b82f6', '#22c55e', '#eab308', '#64748b'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: { legend: { position: 'bottom' } }
+    }
+});
+</script>
+{% endblock %}

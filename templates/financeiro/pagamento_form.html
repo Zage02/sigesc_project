@@ -1,0 +1,345 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Editar{% else %}Novo{% endif %} Pagamento - SIGESC{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Editar Pagamento{% else %}Novo Pagamento{% endif %}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{% url 'financeiro:pagamento_list' %}">Pagamentos</a></li>
+<li class="breadcrumb-item active">{% if form.instance.pk %}Editar{% else %}Novo{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<form method="post" id="pagamentoForm">
+    {% csrf_token %}
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Seleccionar Aluno -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-person me-2"></i>Identificação do Aluno</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label">Aluno <span class="text-danger">*</span></label>
+                            <select name="aluno" id="id_aluno" class="form-select select2-aluno" required>
+                                <option value="">Pesquisar aluno...</option>
+                                {% if aluno_selecionado %}
+                                <option value="{{ aluno_selecionado.pk }}" selected>{{ aluno_selecionado.nome }} - {{ aluno_selecionado.numero_processo }}</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Débitos do Aluno -->
+                    <div id="debitosAluno" class="mt-4" style="display: none;">
+                        <hr>
+                        <h6 class="text-muted mb-3"><i class="bi bi-exclamation-circle me-2"></i>Débitos Pendentes</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered" id="tabelaDebitos">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 30px;"><input type="checkbox" id="selectAll"></th>
+                                        <th>Descrição</th>
+                                        <th>Vencimento</th>
+                                        <th class="text-end">Valor</th>
+                                        <th class="text-end">Pago</th>
+                                        <th class="text-end">Saldo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Preenchido via AJAX -->
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th colspan="5" class="text-end">Total Seleccionado:</th>
+                                        <th class="text-end"><strong id="totalSelecionado">0,00 Kz</strong></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detalhes do Pagamento -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-cash me-2"></i>Detalhes do Pagamento</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Pagamento <span class="text-danger">*</span></label>
+                            <select name="tipo" class="form-select" required>
+                                <option value="propina">Propina</option>
+                                <option value="matricula">Taxa de Matrícula</option>
+                                <option value="taxa">Taxa Extra</option>
+                                <option value="multa">Multa</option>
+                                <option value="outro">Outro</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Forma de Pagamento <span class="text-danger">*</span></label>
+                            <select name="forma_pagamento" id="formaPagamento" class="form-select" required>
+                                <option value="dinheiro">Dinheiro</option>
+                                <option value="transferencia">Transferência Bancária</option>
+                                <option value="multicaixa">Multicaixa Express</option>
+                                <option value="cheque">Cheque</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Data do Pagamento <span class="text-danger">*</span></label>
+                            <input type="text" name="data_pagamento" class="form-control datepicker" value="{{ today|date:'d/m/Y' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Valor a Pagar (Kz) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="text" name="valor" id="valorPagar" class="form-control money-mask" required>
+                                <span class="input-group-text">Kz</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="trocoContainer" style="display: none;">
+                            <label class="form-label">Valor Recebido (Kz)</label>
+                            <div class="input-group">
+                                <input type="text" name="valor_recebido" id="valorRecebido" class="form-control money-mask">
+                                <span class="input-group-text">Kz</span>
+                            </div>
+                            <small class="text-muted">Troco: <strong id="valorTroco">0,00 Kz</strong></small>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Descrição</label>
+                            <input type="text" name="descricao" class="form-control" placeholder="Descrição adicional do pagamento...">
+                        </div>
+                    </div>
+                    
+                    <!-- Dados Transferência -->
+                    <div id="dadosTransferencia" class="row g-3 mt-2" style="display: none;">
+                        <div class="col-md-6">
+                            <label class="form-label">Banco</label>
+                            <select name="banco" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option value="BFA">BFA - Banco de Fomento Angola</option>
+                                <option value="BAI">BAI - Banco Angolano de Investimentos</option>
+                                <option value="BIC">BIC - Banco BIC</option>
+                                <option value="BPC">BPC - Banco de Poupança e Crédito</option>
+                                <option value="BCA">BCA - Banco Comercial Angolano</option>
+                                <option value="BMA">BMA - Banco Millenium Atlântico</option>
+                                <option value="STANDARD">Standard Bank</option>
+                                <option value="OUTRO">Outro</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nº da Operação/Referência</label>
+                            <input type="text" name="referencia_banco" class="form-control" placeholder="Número da transferência...">
+                        </div>
+                    </div>
+                    
+                    <!-- Dados Cheque -->
+                    <div id="dadosCheque" class="row g-3 mt-2" style="display: none;">
+                        <div class="col-md-4">
+                            <label class="form-label">Banco Emissor</label>
+                            <input type="text" name="banco_cheque" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nº do Cheque</label>
+                            <input type="text" name="numero_cheque" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Data do Cheque</label>
+                            <input type="text" name="data_cheque" class="form-control datepicker">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Observações -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-chat-text me-2"></i>Observações</h5>
+                </div>
+                <div class="card-body">
+                    <textarea name="observacoes" class="form-control" rows="2" placeholder="Observações adicionais..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Resumo -->
+            <div class="card mb-4 bg-light">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-calculator me-2"></i>Resumo do Pagamento</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <strong id="resumoSubtotal">0,00 Kz</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 text-danger">
+                        <span>Multas:</span>
+                        <strong id="resumoMultas">0,00 Kz</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 text-success">
+                        <span>Descontos:</span>
+                        <strong id="resumoDescontos">0,00 Kz</strong>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <span class="h5">Total:</span>
+                        <strong class="h5 text-primary" id="resumoTotal">0,00 Kz</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Acções -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-check-circle me-1"></i>Confirmar Pagamento
+                        </button>
+                        <button type="submit" name="imprimir" value="1" class="btn btn-outline-primary">
+                            <i class="bi bi-printer me-1"></i>Confirmar e Imprimir Recibo
+                        </button>
+                        <a href="{% url 'financeiro:pagamento_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg me-1"></i>Cancelar
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Atalhos -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Atalhos Rápidos</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'financeiro:propina_list' %}" class="btn btn-outline-info btn-sm">
+                            <i class="bi bi-list-check me-1"></i>Ver Propinas Pendentes
+                        </a>
+                        <a href="{% url 'financeiro:caixa_diario' %}" class="btn btn-outline-info btn-sm">
+                            <i class="bi bi-cash-stack me-1"></i>Caixa do Dia
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Select2 para alunos
+    $('.select2-aluno').select2({
+        theme: 'bootstrap-5',
+        ajax: {
+            url: '{% url "api:aluno-list" %}',
+            dataType: 'json',
+            delay: 250,
+            data: function(params) {
+                return { search: params.term };
+            },
+            processResults: function(data) {
+                return {
+                    results: data.results.map(function(item) {
+                        return { id: item.id, text: item.nome + ' - ' + item.numero_processo };
+                    })
+                };
+            }
+        },
+        minimumInputLength: 2,
+        placeholder: 'Pesquisar aluno...'
+    }).on('select2:select', function(e) {
+        carregarDebitosAluno(e.params.data.id);
+    });
+    
+    // Carregar débitos do aluno
+    function carregarDebitosAluno(alunoId) {
+        $.get('{% url "api:aluno-debitos" %}', {aluno_id: alunoId}, function(data) {
+            var tbody = $('#tabelaDebitos tbody');
+            tbody.empty();
+            
+            if (data.debitos && data.debitos.length > 0) {
+                data.debitos.forEach(function(debito) {
+                    tbody.append(`
+                        <tr>
+                            <td><input type="checkbox" name="debitos[]" value="${debito.id}" data-valor="${debito.saldo}" class="debito-check"></td>
+                            <td>${debito.descricao}</td>
+                            <td>${debito.vencimento}</td>
+                            <td class="text-end">${formatarMoeda(debito.valor)}</td>
+                            <td class="text-end">${formatarMoeda(debito.pago)}</td>
+                            <td class="text-end"><strong>${formatarMoeda(debito.saldo)}</strong></td>
+                        </tr>
+                    `);
+                });
+                $('#debitosAluno').show();
+            } else {
+                $('#debitosAluno').hide();
+            }
+        });
+    }
+    
+    // Seleccionar todos os débitos
+    $('#selectAll').change(function() {
+        $('.debito-check').prop('checked', $(this).prop('checked'));
+        calcularTotalSelecionado();
+    });
+    
+    $(document).on('change', '.debito-check', function() {
+        calcularTotalSelecionado();
+    });
+    
+    function calcularTotalSelecionado() {
+        var total = 0;
+        $('.debito-check:checked').each(function() {
+            total += parseFloat($(this).data('valor'));
+        });
+        $('#totalSelecionado').text(formatarMoeda(total));
+        $('#valorPagar').val(total.toFixed(2).replace('.', ','));
+        atualizarResumo(total);
+    }
+    
+    function atualizarResumo(valor) {
+        $('#resumoSubtotal').text(formatarMoeda(valor));
+        $('#resumoTotal').text(formatarMoeda(valor));
+    }
+    
+    function formatarMoeda(valor) {
+        return new Intl.NumberFormat('pt-AO', { minimumFractionDigits: 2 }).format(valor) + ' Kz';
+    }
+    
+    // Mostrar/ocultar campos conforme forma de pagamento
+    $('#formaPagamento').change(function() {
+        var forma = $(this).val();
+        $('#dadosTransferencia, #dadosCheque, #trocoContainer').hide();
+        
+        if (forma === 'dinheiro') {
+            $('#trocoContainer').show();
+        } else if (forma === 'transferencia' || forma === 'multicaixa') {
+            $('#dadosTransferencia').show();
+        } else if (forma === 'cheque') {
+            $('#dadosCheque').show();
+        }
+    }).trigger('change');
+    
+    // Calcular troco
+    $('#valorRecebido').on('input', function() {
+        var recebido = parseFloat($(this).val().replace(',', '.')) || 0;
+        var pagar = parseFloat($('#valorPagar').val().replace(',', '.')) || 0;
+        var troco = recebido - pagar;
+        $('#valorTroco').text(formatarMoeda(Math.max(0, troco)));
+    });
+    
+    // Se veio com propina pré-selecionada
+    {% if propina_selecionada %}
+    carregarDebitosAluno({{ propina_selecionada.matricula.aluno.pk }});
+    {% endif %}
+});
+</script>
+{% endblock %}

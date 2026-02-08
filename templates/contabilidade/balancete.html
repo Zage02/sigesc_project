@@ -1,0 +1,333 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Balancete - SIGESC{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'contabilidade:dashboard' %}">Contabilidade</a></li>
+        <li class="breadcrumb-item active">Balancete</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Cabeçalho e Filtros -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Exercício Fiscal</label>
+                    <select name="exercicio" class="form-select">
+                        {% for ex in exercicios %}
+                        <option value="{{ ex.id }}" {% if exercicio.id == ex.id %}selected{% endif %}>
+                            {{ ex.ano }} {% if ex.activo %}(Activo){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Período Início</label>
+                    <select name="periodo_inicio" class="form-select">
+                        {% for periodo in periodos %}
+                        <option value="{{ periodo.id }}" {% if periodo_inicio.id == periodo.id %}selected{% endif %}>
+                            {{ periodo.nome }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Período Fim</label>
+                    <select name="periodo_fim" class="form-select">
+                        {% for periodo in periodos %}
+                        <option value="{{ periodo.id }}" {% if periodo_fim.id == periodo.id %}selected{% endif %}>
+                            {{ periodo.nome }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Nível de Detalhe</label>
+                    <select name="nivel" class="form-select">
+                        <option value="1" {% if nivel == 1 %}selected{% endif %}>Classes (X)</option>
+                        <option value="2" {% if nivel == 2 %}selected{% endif %}>Grupos (X.X)</option>
+                        <option value="3" {% if nivel == 3 %}selected{% endif %}>Subgrupos (X.X.X)</option>
+                        <option value="5" {% if nivel == 5 %}selected{% endif %}>Analítico (Completo)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-sync me-1"></i>Gerar
+                    </button>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-outline-secondary" onclick="exportarExcel()">
+                            <i class="fas fa-file-excel"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="exportarPDF()">
+                            <i class="fas fa-file-pdf"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                            <i class="fas fa-print"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Balancete -->
+    <div class="card border-0 shadow-sm" id="balanceteCard">
+        <div class="card-header bg-white py-3">
+            <div class="text-center">
+                <h4 class="mb-1">{{ escola.nome }}</h4>
+                <p class="text-muted mb-1">NIF: {{ escola.nif }}</p>
+                <h5 class="text-primary">BALANCETE DE VERIFICAÇÃO</h5>
+                <p class="mb-0">
+                    Exercício: <strong>{{ exercicio.ano }}</strong> | 
+                    Período: <strong>{{ periodo_inicio.nome }} a {{ periodo_fim.nome }}</strong>
+                </p>
+                <small class="text-muted">Gerado em: {% now "d/m/Y H:i" %}</small>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0" id="balanceteTable">
+                    <thead class="table-dark sticky-top">
+                        <tr>
+                            <th width="120">Código</th>
+                            <th>Descrição da Conta</th>
+                            <th class="text-end" width="140">Saldo Anterior</th>
+                            <th class="text-end" width="140">Débitos</th>
+                            <th class="text-end" width="140">Créditos</th>
+                            <th class="text-end" width="140">Saldo Actual</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for classe in classes_pgca %}
+                        <!-- Classe Principal -->
+                        <tr class="table-secondary fw-bold">
+                            <td>{{ classe.codigo }}</td>
+                            <td>{{ classe.nome }}</td>
+                            <td class="text-end">{{ classe.saldo_anterior|floatformat:2 }}</td>
+                            <td class="text-end text-success">{{ classe.total_debitos|floatformat:2 }}</td>
+                            <td class="text-end text-danger">{{ classe.total_creditos|floatformat:2 }}</td>
+                            <td class="text-end {% if classe.saldo_actual >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                {{ classe.saldo_actual|floatformat:2 }}
+                            </td>
+                        </tr>
+                        
+                        {% for conta in classe.contas %}
+                        <tr class="{% if conta.nivel == 2 %}fw-semibold{% elif conta.nivel >= 4 %}small{% endif %}">
+                            <td style="padding-left: {{ conta.nivel|add:"-1"|multiply:"20" }}px;">
+                                {{ conta.codigo }}
+                            </td>
+                            <td style="padding-left: {{ conta.nivel|add:"-1"|multiply:"20" }}px;">
+                                {{ conta.nome }}
+                            </td>
+                            <td class="text-end">{{ conta.saldo_anterior|floatformat:2 }}</td>
+                            <td class="text-end {% if conta.total_debitos > 0 %}text-success{% endif %}">
+                                {{ conta.total_debitos|floatformat:2 }}
+                            </td>
+                            <td class="text-end {% if conta.total_creditos > 0 %}text-danger{% endif %}">
+                                {{ conta.total_creditos|floatformat:2 }}
+                            </td>
+                            <td class="text-end {% if conta.saldo_actual >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                {{ conta.saldo_actual|floatformat:2 }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <i class="fas fa-balance-scale fa-3x text-muted mb-3"></i>
+                                <p class="text-muted mb-0">Nenhum movimento no período seleccionado</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-dark">
+                        <tr class="fw-bold">
+                            <td colspan="2" class="text-center">TOTAIS GERAIS</td>
+                            <td class="text-end">{{ total_saldo_anterior|floatformat:2 }}</td>
+                            <td class="text-end">{{ total_debitos|floatformat:2 }}</td>
+                            <td class="text-end">{{ total_creditos|floatformat:2 }}</td>
+                            <td class="text-end">{{ total_saldo_actual|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                {% if total_debitos == total_creditos %}
+                                <span class="badge bg-success fs-6">
+                                    <i class="fas fa-check-circle me-1"></i>Balancete Equilibrado
+                                </span>
+                                {% else %}
+                                <span class="badge bg-danger fs-6">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                    Diferença: {{ total_debitos|add:total_creditos|multiply:"-1"|floatformat:2 }} Kz
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Resumo por Classe PGCA -->
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-header bg-transparent">
+            <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Resumo por Classe PGCA</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <canvas id="chartClasses" height="300"></canvas>
+                </div>
+                <div class="col-md-4">
+                    <table class="table table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Classe</th>
+                                <th class="text-end">Saldo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1 - Meios Fixos e Investimentos</td><td class="text-end">{{ saldo_classe_1|floatformat:2 }} Kz</td></tr>
+                            <tr><td>2 - Existências</td><td class="text-end">{{ saldo_classe_2|floatformat:2 }} Kz</td></tr>
+                            <tr><td>3 - Terceiros</td><td class="text-end">{{ saldo_classe_3|floatformat:2 }} Kz</td></tr>
+                            <tr><td>4 - Meios Monetários</td><td class="text-end">{{ saldo_classe_4|floatformat:2 }} Kz</td></tr>
+                            <tr><td>5 - Capital e Reservas</td><td class="text-end">{{ saldo_classe_5|floatformat:2 }} Kz</td></tr>
+                            <tr><td>6 - Custos e Perdas</td><td class="text-end">{{ saldo_classe_6|floatformat:2 }} Kz</td></tr>
+                            <tr><td>7 - Proveitos e Ganhos</td><td class="text-end">{{ saldo_classe_7|floatformat:2 }} Kz</td></tr>
+                            <tr><td>8 - Resultados</td><td class="text-end">{{ saldo_classe_8|floatformat:2 }} Kz</td></tr>
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr class="fw-bold">
+                                <td>Activo Total (1+2+3+4)</td>
+                                <td class="text-end text-primary">{{ activo_total|floatformat:2 }} Kz</td>
+                            </tr>
+                            <tr class="fw-bold">
+                                <td>Passivo + Capital (3+5)</td>
+                                <td class="text-end text-danger">{{ passivo_capital|floatformat:2 }} Kz</td>
+                            </tr>
+                            <tr class="fw-bold">
+                                <td>Resultado (7-6)</td>
+                                <td class="text-end {% if resultado >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ resultado|floatformat:2 }} Kz
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Informações PGCA -->
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-header bg-transparent">
+            <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Estrutura PGCA - Plano Geral de Contabilidade de Angola</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="text-primary">Contas de Balanço</h6>
+                    <ul class="list-unstyled small">
+                        <li><strong>Classe 1</strong> - Meios Fixos e Investimentos (Activo não corrente)</li>
+                        <li><strong>Classe 2</strong> - Existências (Activo corrente - Inventário)</li>
+                        <li><strong>Classe 3</strong> - Terceiros (Activo/Passivo - Contas a receber/pagar)</li>
+                        <li><strong>Classe 4</strong> - Meios Monetários (Activo corrente - Caixa e Bancos)</li>
+                        <li><strong>Classe 5</strong> - Capital e Reservas (Capital próprio)</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-primary">Contas de Resultados</h6>
+                    <ul class="list-unstyled small">
+                        <li><strong>Classe 6</strong> - Custos e Perdas (Despesas operacionais)</li>
+                        <li><strong>Classe 7</strong> - Proveitos e Ganhos (Receitas operacionais)</li>
+                        <li><strong>Classe 8</strong> - Resultados (Apuramento do exercício)</li>
+                    </ul>
+                    <div class="alert alert-info small py-2 mt-2">
+                        <i class="fas fa-lightbulb me-1"></i>
+                        O balancete está equilibrado quando: <strong>Total Débitos = Total Créditos</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+@media print {
+    .btn, .card-header form, nav, .sidebar, .navbar {
+        display: none !important;
+    }
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    #balanceteCard {
+        page-break-inside: avoid;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Gráfico de Classes
+const ctxClasses = document.getElementById('chartClasses')?.getContext('2d');
+if (ctxClasses) {
+    new Chart(ctxClasses, {
+        type: 'bar',
+        data: {
+            labels: ['Classe 1', 'Classe 2', 'Classe 3', 'Classe 4', 'Classe 5', 'Classe 6', 'Classe 7', 'Classe 8'],
+            datasets: [{
+                label: 'Débitos',
+                data: [{{ debitos_classe_1|default:0 }}, {{ debitos_classe_2|default:0 }}, {{ debitos_classe_3|default:0 }}, {{ debitos_classe_4|default:0 }}, {{ debitos_classe_5|default:0 }}, {{ debitos_classe_6|default:0 }}, {{ debitos_classe_7|default:0 }}, {{ debitos_classe_8|default:0 }}],
+                backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                borderColor: 'rgb(40, 167, 69)',
+                borderWidth: 1
+            }, {
+                label: 'Créditos',
+                data: [{{ creditos_classe_1|default:0 }}, {{ creditos_classe_2|default:0 }}, {{ creditos_classe_3|default:0 }}, {{ creditos_classe_4|default:0 }}, {{ creditos_classe_5|default:0 }}, {{ creditos_classe_6|default:0 }}, {{ creditos_classe_7|default:0 }}, {{ creditos_classe_8|default:0 }}],
+                backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                borderColor: 'rgb(220, 53, 69)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString('pt-AO') + ' Kz';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function exportarExcel() {
+    window.location.href = '{% url "contabilidade:balancete" %}?format=xlsx&' + window.location.search.substring(1);
+}
+
+function exportarPDF() {
+    window.location.href = '{% url "contabilidade:balancete" %}?format=pdf&' + window.location.search.substring(1);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% load static %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top shadow-sm">
+    <div class="container-fluid">
+        <!-- Logo -->
+        <a class="navbar-brand d-flex align-items-center" href="{% url 'core:dashboard' %}">
+            <img src="{% static 'img/logo-white.png' %}" alt="SIGESC" height="35" class="me-2">
+            <span class="fw-bold">SIGESC</span>
+        </a>
+        
+        <!-- Toggle Sidebar (Mobile) -->
+        <button class="btn btn-link text-white d-lg-none me-auto" id="sidebarToggle">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+        
+        <!-- Search Bar -->
+        <form class="d-none d-md-flex mx-auto" style="width: 300px;">
+            <div class="input-group">
+                <input type="search" class="form-control" placeholder="Pesquisar..." aria-label="Pesquisar">
+                <button class="btn btn-light" type="submit">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </form>
+        
+        <!-- Right Navigation -->
+        <ul class="navbar-nav ms-auto align-items-center">
+            <!-- School Selector (if admin has multiple schools) -->
+            {% if escola %}
+            <li class="nav-item me-3 d-none d-lg-block">
+                <span class="badge bg-light text-primary px-3 py-2">
+                    <i class="bi bi-building me-1"></i>
+                    {{ escola.nome|truncatechars:25 }}
+                </span>
+            </li>
+            {% endif %}
+            
+            <!-- Notifications -->
+            <li class="nav-item dropdown me-2">
+                <a class="nav-link position-relative" href="#" id="notificationsDropdown" 
+                   data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bell fs-5"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                        3
+                    </span>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end notification-dropdown" 
+                    aria-labelledby="notificationsDropdown">
+                    <li><h6 class="dropdown-header">Notificações</h6></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item d-flex" href="#">
+                            <div class="notification-icon bg-primary-subtle text-primary me-3">
+                                <i class="bi bi-person-plus"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="mb-0 fw-medium">Nova matrícula</p>
+                                <small class="text-muted">João Silva - 8ª Classe</small>
+                            </div>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex" href="#">
+                            <div class="notification-icon bg-success-subtle text-success me-3">
+                                <i class="bi bi-cash"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="mb-0 fw-medium">Pagamento recebido</p>
+                                <small class="text-muted">Propina - 150.000 Kz</small>
+                            </div>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex" href="#">
+                            <div class="notification-icon bg-warning-subtle text-warning me-3">
+                                <i class="bi bi-exclamation-triangle"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="mb-0 fw-medium">Propinas em atraso</p>
+                                <small class="text-muted">12 alunos com pendências</small>
+                            </div>
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item text-center text-primary" href="#">
+                            Ver todas notificações
+                        </a>
+                    </li>
+                </ul>
+            </li>
+            
+            <!-- Quick Actions -->
+            <li class="nav-item dropdown me-2">
+                <a class="nav-link" href="#" id="quickActionsDropdown" 
+                   data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-plus-circle fs-5"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="quickActionsDropdown">
+                    <li><h6 class="dropdown-header">Ações Rápidas</h6></li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'pedagogico:aluno_create' %}">
+                            <i class="bi bi-person-plus me-2 text-primary"></i>Novo Aluno
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'pedagogico:matricula_create' %}">
+                            <i class="bi bi-file-earmark-plus me-2 text-success"></i>Nova Matrícula
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'financeiro:pagamento_create' %}">
+                            <i class="bi bi-cash-stack me-2 text-warning"></i>Registar Pagamento
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'rh:funcionario_create' %}">
+                            <i class="bi bi-person-badge me-2 text-info"></i>Novo Funcionário
+                        </a>
+                    </li>
+                </ul>
+            </li>
+            
+            <!-- User Menu -->
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" 
+                   id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    {% if user.foto %}
+                        <img src="{{ user.foto.url }}" alt="{{ user.get_full_name }}" 
+                             class="rounded-circle me-2" width="32" height="32">
+                    {% else %}
+                        <div class="avatar-circle bg-white text-primary me-2">
+                            {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    <span class="d-none d-lg-inline">{{ user.first_name }}</span>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                    <li>
+                        <div class="dropdown-header">
+                            <strong>{{ user.get_full_name }}</strong><br>
+                            <small class="text-muted">{{ user.tipo_usuario }}</small>
+                        </div>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'core:perfil' %}">
+                            <i class="bi bi-person me-2"></i>Meu Perfil
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'core:configuracoes' %}">
+                            <i class="bi bi-gear me-2"></i>Configurações
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item text-danger" href="{% url 'core:logout' %}">
+                            <i class="bi bi-box-arrow-right me-2"></i>Terminar Sessão
+                        </a>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</nav>

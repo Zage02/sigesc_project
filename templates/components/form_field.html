@@ -1,0 +1,61 @@
+{% load static %}
+
+<div class="mb-3">
+    {% if field.field.widget.input_type == 'checkbox' %}
+        <div class="form-check">
+            {{ field }}
+            <label class="form-check-label" for="{{ field.id_for_label }}">
+                {{ field.label }}
+                {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+            </label>
+        </div>
+    {% else %}
+        <label class="form-label" for="{{ field.id_for_label }}">
+            {{ field.label }}
+            {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+        </label>
+        
+        {% if field.field.widget.input_type == 'file' %}
+            <div class="input-group">
+                {{ field }}
+            </div>
+            {% if field.value %}
+                {% if 'image' in field.field.widget.attrs.accept|default:'' %}
+                    <img src="{{ field.value.url }}" class="img-thumbnail mt-2" style="max-width: 150px;">
+                {% else %}
+                    <small class="text-muted">Arquivo atual: {{ field.value }}</small>
+                {% endif %}
+            {% endif %}
+        {% elif field.field.widget.input_type == 'select' or field.field.widget.__class__.__name__ == 'Select' %}
+            {{ field }}
+        {% elif field.field.widget.__class__.__name__ == 'Textarea' %}
+            {{ field }}
+        {% else %}
+            {% if field.field.widget.attrs.prepend or field.field.widget.attrs.append %}
+            <div class="input-group">
+                {% if field.field.widget.attrs.prepend %}
+                <span class="input-group-text">{{ field.field.widget.attrs.prepend }}</span>
+                {% endif %}
+                {{ field }}
+                {% if field.field.widget.attrs.append %}
+                <span class="input-group-text">{{ field.field.widget.attrs.append }}</span>
+                {% endif %}
+            </div>
+            {% else %}
+            {{ field }}
+            {% endif %}
+        {% endif %}
+    {% endif %}
+    
+    {% if field.help_text %}
+        <small class="form-text text-muted">{{ field.help_text }}</small>
+    {% endif %}
+    
+    {% if field.errors %}
+        {% for error in field.errors %}
+        <div class="invalid-feedback d-block">
+            <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+        </div>
+        {% endfor %}
+    {% endif %}
+</div>

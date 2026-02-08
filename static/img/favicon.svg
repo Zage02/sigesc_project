@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#cc0000;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#990000;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Fundo -->
+  <rect x="0" y="0" width="32" height="32" rx="6" fill="url(#grad1)"/>
+  <!-- Ícone livro -->
+  <rect x="6" y="8" width="8" height="16" rx="1" fill="#fff"/>
+  <rect x="18" y="8" width="8" height="16" rx="1" fill="#fff"/>
+  <path d="M10 11 L10 21" stroke="#cc0000" stroke-width="1"/>
+  <path d="M22 11 L22 21" stroke="#cc0000" stroke-width="1"/>
+  <!-- Linha central -->
+  <rect x="14" y="6" width="4" height="20" fill="#1a1a2e"/>
+</svg>

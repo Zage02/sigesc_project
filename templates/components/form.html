@@ -1,0 +1,168 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb" class="px-4 pt-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+        {% if modulo %}
+        <li class="breadcrumb-item"><a href="#">{{ modulo }}</a></li>
+        {% endif %}
+        {% if list_url %}
+        <li class="breadcrumb-item"><a href="{{ list_url }}">{{ list_titulo }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active">{{ titulo }}</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center px-4 py-3">
+    <div>
+        <h1 class="h3 mb-0 fw-bold text-dark">{{ titulo }}</h1>
+        <p class="text-muted mb-0">{{ subtitulo|default:"Preencha os dados do formulário" }}</p>
+    </div>
+    {% if list_url %}
+    <a href="{{ list_url }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Voltar
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-{{ form_col|default:'8' }}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                {% if form.errors %}
+                <div class="alert alert-danger mb-4">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Erros no formulário:</strong>
+                    <ul class="mb-0 mt-2">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                            <li>{{ field.label }}: {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+                
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    
+                    {% block form_content %}
+                    {% if fieldsets %}
+                        {% for fieldset in fieldsets %}
+                        <fieldset class="mb-4">
+                            {% if fieldset.legend %}
+                            <legend class="h5 fw-semibold border-bottom pb-2 mb-3">
+                                {% if fieldset.icon %}<i class="bi bi-{{ fieldset.icon }} me-2"></i>{% endif %}
+                                {{ fieldset.legend }}
+                            </legend>
+                            {% endif %}
+                            
+                            <div class="row g-3">
+                                {% for field_name in fieldset.fields %}
+                                    {% with field=form|get_field:field_name %}
+                                    {% if field %}
+                                    <div class="col-md-{{ field.field.widget.attrs.col|default:'6' }}">
+                                        {% include 'components/form_field.html' with field=field %}
+                                    </div>
+                                    {% endif %}
+                                    {% endwith %}
+                                {% endfor %}
+                            </div>
+                        </fieldset>
+                        {% endfor %}
+                    {% else %}
+                        <div class="row g-3">
+                            {% for field in form %}
+                            <div class="col-md-{{ field.field.widget.attrs.col|default:'6' }}">
+                                {% include 'components/form_field.html' with field=field %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% endblock %}
+                    
+                    <hr class="my-4">
+                    
+                    <div class="d-flex justify-content-end gap-2">
+                        {% if list_url %}
+                        <a href="{{ list_url }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg me-1"></i>Cancelar
+                        </a>
+                        {% endif %}
+                        
+                        {% if show_save_add_another %}
+                        <button type="submit" name="_addanother" value="1" class="btn btn-outline-primary">
+                            <i class="bi bi-plus-lg me-1"></i>Guardar e Adicionar Outro
+                        </button>
+                        {% endif %}
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>{{ btn_submit|default:"Guardar" }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Inicializar Select2 nos selects
+    $('select').select2({
+        theme: 'bootstrap-5',
+        width: '100%',
+        placeholder: 'Selecione...',
+        allowClear: true
+    });
+    
+    // Inicializar datepickers
+    flatpickr('.datepicker', {
+        locale: 'pt',
+        dateFormat: 'd/m/Y',
+        allowInput: true
+    });
+    
+    // Máscaras
+    Inputmask({
+        'mask': '999.999.999.999.99',
+        'placeholder': ''
+    }).mask('.nif-mask');
+    
+    Inputmask({
+        'mask': '+244 999 999 999',
+        'placeholder': ''
+    }).mask('.phone-mask');
+    
+    // Preview de imagem
+    $('input[type="file"][accept*="image"]').change(function() {
+        const file = this.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = $(this).siblings('.image-preview');
+                if (preview.length) {
+                    preview.attr('src', e.target.result);
+                } else {
+                    $(this).after('<img src="' + e.target.result + '" class="img-thumbnail mt-2 image-preview" style="max-width: 200px;">');
+                }
+            }.bind(this);
+            reader.readAsDataURL(file);
+        }
+    });
+});
+</script>
+{% endblock %}

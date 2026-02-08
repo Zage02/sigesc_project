@@ -1,0 +1,334 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Editar{% else %}Novo{% endif %} Funcionário - SIGESC{% endblock %}
+
+{% block page_title %}{% if form.instance.pk %}Editar Funcionário{% else %}Novo Funcionário{% endif %}{% endblock %}
+{% block page_subtitle %}{% if form.instance.pk %}{{ form.instance.nome }}{% else %}Cadastrar novo funcionário{% endif %}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="#">Recursos Humanos</a></li>
+<li class="breadcrumb-item"><a href="{% url 'rh:funcionario_list' %}">Funcionários</a></li>
+<li class="breadcrumb-item active">{% if form.instance.pk %}Editar{% else %}Novo{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+    {% csrf_token %}
+    
+    <div class="row">
+        <!-- Formulário Principal -->
+        <div class="col-lg-8">
+            <!-- Dados Pessoais -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-person me-2"></i>Dados Pessoais</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nome Completo <span class="text-danger">*</span></label>
+                            <input type="text" name="nome" class="form-control {% if form.nome.errors %}is-invalid{% endif %}" 
+                                   value="{{ form.nome.value|default:'' }}" required>
+                            {% if form.nome.errors %}<div class="invalid-feedback">{{ form.nome.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nº Mecanográfico</label>
+                            <input type="text" name="numero_mecanografico" class="form-control" 
+                                   value="{{ form.numero_mecanografico.value|default:'' }}" placeholder="Gerado automaticamente">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">NIF <span class="text-danger">*</span></label>
+                            <input type="text" name="nif" class="form-control nif-mask {% if form.nif.errors %}is-invalid{% endif %}" 
+                                   value="{{ form.nif.value|default:'' }}" placeholder="00000000XX000XX" required>
+                            {% if form.nif.errors %}<div class="invalid-feedback">{{ form.nif.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nº BI</label>
+                            <input type="text" name="bi" class="form-control" value="{{ form.bi.value|default:'' }}" 
+                                   placeholder="000000000XX000X">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Data Nascimento <span class="text-danger">*</span></label>
+                            <input type="text" name="data_nascimento" class="form-control datepicker {% if form.data_nascimento.errors %}is-invalid{% endif %}" 
+                                   value="{{ form.data_nascimento.value|default:'' }}" required>
+                            {% if form.data_nascimento.errors %}<div class="invalid-feedback">{{ form.data_nascimento.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Sexo <span class="text-danger">*</span></label>
+                            <select name="sexo" class="form-select" required>
+                                <option value="">Seleccione...</option>
+                                <option value="M" {% if form.sexo.value == 'M' %}selected{% endif %}>Masculino</option>
+                                <option value="F" {% if form.sexo.value == 'F' %}selected{% endif %}>Feminino</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Estado Civil</label>
+                            <select name="estado_civil" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option value="solteiro" {% if form.estado_civil.value == 'solteiro' %}selected{% endif %}>Solteiro(a)</option>
+                                <option value="casado" {% if form.estado_civil.value == 'casado' %}selected{% endif %}>Casado(a)</option>
+                                <option value="divorciado" {% if form.estado_civil.value == 'divorciado' %}selected{% endif %}>Divorciado(a)</option>
+                                <option value="viuvo" {% if form.estado_civil.value == 'viuvo' %}selected{% endif %}>Viúvo(a)</option>
+                                <option value="uniao" {% if form.estado_civil.value == 'uniao' %}selected{% endif %}>União de Facto</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nacionalidade</label>
+                            <input type="text" name="nacionalidade" class="form-control" 
+                                   value="{{ form.nacionalidade.value|default:'Angolana' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Naturalidade (Província)</label>
+                            <select name="provincia_natural" class="form-select select2" id="provinciaSelect">
+                                <option value="">Seleccione...</option>
+                                {% for provincia in provincias %}
+                                <option value="{{ provincia.id }}" {% if form.provincia_natural.value == provincia.id %}selected{% endif %}>
+                                    {{ provincia.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Município</label>
+                            <select name="municipio_natural" class="form-select select2" id="municipioSelect">
+                                <option value="">Seleccione...</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contactos -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-telephone me-2"></i>Contactos</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Telefone Principal <span class="text-danger">*</span></label>
+                            <input type="text" name="telefone" class="form-control phone-mask {% if form.telefone.errors %}is-invalid{% endif %}" 
+                                   value="{{ form.telefone.value|default:'' }}" placeholder="+244 XXX XXX XXX" required>
+                            {% if form.telefone.errors %}<div class="invalid-feedback">{{ form.telefone.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Telefone Alternativo</label>
+                            <input type="text" name="telefone_alt" class="form-control phone-mask" 
+                                   value="{{ form.telefone_alt.value|default:'' }}" placeholder="+244 XXX XXX XXX">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" class="form-control" 
+                                   value="{{ form.email.value|default:'' }}" placeholder="email@exemplo.com">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Endereço</label>
+                            <input type="text" name="endereco" class="form-control" 
+                                   value="{{ form.endereco.value|default:'' }}" placeholder="Rua, número, bairro">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Bairro</label>
+                            <input type="text" name="bairro" class="form-control" value="{{ form.bairro.value|default:'' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Comuna</label>
+                            <input type="text" name="comuna" class="form-control" value="{{ form.comuna.value|default:'' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Município (Residência)</label>
+                            <select name="municipio_residencia" class="form-select select2">
+                                <option value="">Seleccione...</option>
+                                {% for municipio in municipios %}
+                                <option value="{{ municipio.id }}" {% if form.municipio_residencia.value == municipio.id %}selected{% endif %}>
+                                    {{ municipio.nome }} - {{ municipio.provincia.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dados Profissionais -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-briefcase me-2"></i>Dados Profissionais</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Departamento <span class="text-danger">*</span></label>
+                            <select name="departamento" class="form-select select2 {% if form.departamento.errors %}is-invalid{% endif %}" required>
+                                <option value="">Seleccione...</option>
+                                {% for dept in departamentos %}
+                                <option value="{{ dept.id }}" {% if form.departamento.value == dept.id %}selected{% endif %}>
+                                    {{ dept.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            {% if form.departamento.errors %}<div class="invalid-feedback">{{ form.departamento.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Cargo <span class="text-danger">*</span></label>
+                            <select name="cargo" class="form-select select2 {% if form.cargo.errors %}is-invalid{% endif %}" required>
+                                <option value="">Seleccione...</option>
+                                {% for cargo in cargos %}
+                                <option value="{{ cargo.id }}" {% if form.cargo.value == cargo.id %}selected{% endif %}>
+                                    {{ cargo.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            {% if form.cargo.errors %}<div class="invalid-feedback">{{ form.cargo.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Data Admissão <span class="text-danger">*</span></label>
+                            <input type="text" name="data_admissao" class="form-control datepicker {% if form.data_admissao.errors %}is-invalid{% endif %}" 
+                                   value="{{ form.data_admissao.value|default:'' }}" required>
+                            {% if form.data_admissao.errors %}<div class="invalid-feedback">{{ form.data_admissao.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Habilitações Literárias</label>
+                            <select name="habilitacoes" class="form-select">
+                                <option value="">Seleccione...</option>
+                                <option value="basico" {% if form.habilitacoes.value == 'basico' %}selected{% endif %}>Ensino Básico</option>
+                                <option value="medio" {% if form.habilitacoes.value == 'medio' %}selected{% endif %}>Ensino Médio</option>
+                                <option value="tecnico" {% if form.habilitacoes.value == 'tecnico' %}selected{% endif %}>Técnico Médio</option>
+                                <option value="bacharelato" {% if form.habilitacoes.value == 'bacharelato' %}selected{% endif %}>Bacharelato</option>
+                                <option value="licenciatura" {% if form.habilitacoes.value == 'licenciatura' %}selected{% endif %}>Licenciatura</option>
+                                <option value="mestrado" {% if form.habilitacoes.value == 'mestrado' %}selected{% endif %}>Mestrado</option>
+                                <option value="doutoramento" {% if form.habilitacoes.value == 'doutoramento' %}selected{% endif %}>Doutoramento</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Área de Formação</label>
+                            <input type="text" name="area_formacao" class="form-control" 
+                                   value="{{ form.area_formacao.value|default:'' }}" placeholder="Ex: Pedagogia, Matemática...">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nº INSS</label>
+                            <input type="text" name="numero_inss" class="form-control" 
+                                   value="{{ form.numero_inss.value|default:'' }}" placeholder="Número da Segurança Social">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">IBAN</label>
+                            <input type="text" name="iban" class="form-control" 
+                                   value="{{ form.iban.value|default:'' }}" placeholder="AO00 0000 0000 0000 0000 0000 0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Observações -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-journal-text me-2"></i>Observações</h5>
+                </div>
+                <div class="card-body">
+                    <textarea name="observacoes" class="form-control" rows="3" 
+                              placeholder="Observações adicionais sobre o funcionário...">{{ form.observacoes.value|default:'' }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Foto -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-camera me-2"></i>Fotografia</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        {% if form.instance.foto %}
+                        <img src="{{ form.instance.foto.url }}" class="rounded-circle img-thumbnail" 
+                             style="width: 150px; height: 150px; object-fit: cover;" id="fotoPreview">
+                        {% else %}
+                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center mx-auto" 
+                             style="width: 150px; height: 150px;" id="fotoPreview">
+                            <i class="bi bi-person display-4 text-muted"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <input type="file" name="foto" class="form-control" accept="image/*" id="fotoInput">
+                    <small class="text-muted">Formato: JPG, PNG. Tamanho máx: 2MB</small>
+                </div>
+            </div>
+
+            <!-- Estado -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-toggle-on me-2"></i>Estado</h5>
+                </div>
+                <div class="card-body">
+                    <select name="estado" class="form-select">
+                        <option value="activo" {% if form.estado.value == 'activo' or not form.instance.pk %}selected{% endif %}>Activo</option>
+                        <option value="ferias" {% if form.estado.value == 'ferias' %}selected{% endif %}>Em Férias</option>
+                        <option value="licenca" {% if form.estado.value == 'licenca' %}selected{% endif %}>Em Licença</option>
+                        <option value="suspenso" {% if form.estado.value == 'suspenso' %}selected{% endif %}>Suspenso</option>
+                        <option value="inactivo" {% if form.estado.value == 'inactivo' %}selected{% endif %}>Inactivo</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Acções -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i> Guardar
+                        </button>
+                        <button type="submit" name="save_add" value="1" class="btn btn-outline-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Guardar e Adicionar Outro
+                        </button>
+                        <a href="{% url 'rh:funcionario_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg me-1"></i> Cancelar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Preview da foto
+document.getElementById('fotoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('fotoPreview');
+            if (preview.tagName === 'IMG') {
+                preview.src = e.target.result;
+            } else {
+                preview.outerHTML = '<img src="' + e.target.result + '" class="rounded-circle img-thumbnail" style="width: 150px; height: 150px; object-fit: cover;" id="fotoPreview">';
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Carregar municípios por província
+document.getElementById('provinciaSelect').addEventListener('change', function() {
+    const provinciaId = this.value;
+    const municipioSelect = document.getElementById('municipioSelect');
+    
+    if (provinciaId) {
+        fetch(`/api/v1/municipios/?provincia=${provinciaId}`)
+            .then(response => response.json())
+            .then(data => {
+                municipioSelect.innerHTML = '<option value="">Seleccione...</option>';
+                data.results.forEach(m => {
+                    municipioSelect.innerHTML += `<option value="${m.id}">${m.nome}</option>`;
+                });
+            });
+    } else {
+        municipioSelect.innerHTML = '<option value="">Seleccione primeiro a província</option>';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,350 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Contabilidade - SIGESC{% endblock %}
+
+{% block page_title %}Dashboard Contabilidade{% endblock %}
+{% block page_subtitle %}Visão geral contabilística - PGCA Angola{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Início</a></li>
+<li class="breadcrumb-item active">Contabilidade</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'contabilidade:lancamento_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> Novo Lançamento
+</a>
+<div class="btn-group ms-2">
+    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+        <i class="bi bi-file-earmark-text me-1"></i> Relatórios
+    </button>
+    <ul class="dropdown-menu">
+        <li><a class="dropdown-item" href="{% url 'contabilidade:balancete' %}"><i class="bi bi-table me-2"></i>Balancete</a></li>
+        <li><a class="dropdown-item" href="{% url 'contabilidade:dre' %}"><i class="bi bi-graph-up me-2"></i>DRE</a></li>
+        <li><a class="dropdown-item" href="{% url 'contabilidade:balanco' %}"><i class="bi bi-clipboard-data me-2"></i>Balanço Patrimonial</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{% url 'contabilidade:razao' %}"><i class="bi bi-journal-text me-2"></i>Razão Analítico</a></li>
+        <li><a class="dropdown-item" href="{% url 'contabilidade:diario' %}"><i class="bi bi-journal me-2"></i>Livro Diário</a></li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Exercício e Período Actual -->
+<div class="alert alert-info d-flex align-items-center mb-4">
+    <i class="bi bi-calendar-check me-3 fs-4"></i>
+    <div>
+        <strong>Exercício Fiscal:</strong> {{ exercicio.ano }} ({{ exercicio.data_inicio|date:"d/m/Y" }} - {{ exercicio.data_fim|date:"d/m/Y" }})
+        {% if exercicio.fechado %}
+        <span class="badge bg-secondary ms-2">Fechado</span>
+        {% else %}
+        <span class="badge bg-success ms-2">Aberto</span>
+        {% endif %}
+        | <strong>Período Actual:</strong> {{ periodo.nome }}
+    </div>
+</div>
+
+<!-- Cards Resumo -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-start border-primary border-4 h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="text-muted mb-1">Activo Total</h6>
+                        <h4 class="mb-0">{{ resumo.activo_total|floatformat:2 }} Kz</h4>
+                    </div>
+                    <div class="stats-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-building"></i>
+                    </div>
+                </div>
+                <small class="text-muted">Classe 1 + 2 + 3 + 4</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-start border-danger border-4 h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="text-muted mb-1">Passivo Total</h6>
+                        <h4 class="mb-0">{{ resumo.passivo_total|floatformat:2 }} Kz</h4>
+                    </div>
+                    <div class="stats-icon bg-danger-subtle text-danger">
+                        <i class="bi bi-credit-card"></i>
+                    </div>
+                </div>
+                <small class="text-muted">Classe 4 (Passivos)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-start border-success border-4 h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="text-muted mb-1">Capital Próprio</h6>
+                        <h4 class="mb-0">{{ resumo.capital_proprio|floatformat:2 }} Kz</h4>
+                    </div>
+                    <div class="stats-icon bg-success-subtle text-success">
+                        <i class="bi bi-bank"></i>
+                    </div>
+                </div>
+                <small class="text-muted">Classe 5</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-start border-{% if resumo.resultado >= 0 %}info{% else %}warning{% endif %} border-4 h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="text-muted mb-1">Resultado Período</h6>
+                        <h4 class="mb-0 {% if resumo.resultado < 0 %}text-danger{% endif %}">
+                            {{ resumo.resultado|floatformat:2 }} Kz
+                        </h4>
+                    </div>
+                    <div class="stats-icon bg-{% if resumo.resultado >= 0 %}info{% else %}warning{% endif %}-subtle text-{% if resumo.resultado >= 0 %}info{% else %}warning{% endif %}">
+                        <i class="bi bi-{% if resumo.resultado >= 0 %}graph-up-arrow{% else %}graph-down-arrow{% endif %}"></i>
+                    </div>
+                </div>
+                <small class="text-muted">Receitas - Custos</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Gráfico Receitas vs Custos -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Receitas vs Custos Mensais</h5>
+                <select class="form-select form-select-sm w-auto" id="graficoAno">
+                    {% for ano in anos %}
+                    <option value="{{ ano }}" {% if ano == ano_actual %}selected{% endif %}>{{ ano }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="card-body">
+                <canvas id="receitasCustosChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Distribuição por Classe PGCA -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Distribuição por Classe (PGCA)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="classeChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <!-- Últimos Lançamentos -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Últimos Lançamentos</h5>
+                <a href="{% url 'contabilidade:lancamento_list' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Data</th>
+                                <th>Documento</th>
+                                <th>Descrição</th>
+                                <th class="text-end">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lanc in ultimos_lancamentos %}
+                            <tr>
+                                <td>{{ lanc.data|date:"d/m/Y" }}</td>
+                                <td><code>{{ lanc.numero_documento }}</code></td>
+                                <td>
+                                    {{ lanc.descricao|truncatewords:5 }}
+                                    <br>
+                                    <small class="text-muted">{{ lanc.tipo_documento }}</small>
+                                </td>
+                                <td class="text-end">
+                                    <strong>{{ lanc.valor_total|floatformat:2 }}</strong> Kz
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    Nenhum lançamento encontrado
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saldos por Classe -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Saldos por Classe PGCA</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Classe</th>
+                                <th>Descrição</th>
+                                <th class="text-end">Débito</th>
+                                <th class="text-end">Crédito</th>
+                                <th class="text-end">Saldo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for classe in saldos_classe %}
+                            <tr>
+                                <td><span class="badge bg-{{ classe.cor }}">{{ classe.numero }}</span></td>
+                                <td>{{ classe.descricao }}</td>
+                                <td class="text-end">{{ classe.debito|floatformat:2 }}</td>
+                                <td class="text-end">{{ classe.credito|floatformat:2 }}</td>
+                                <td class="text-end">
+                                    <strong class="{% if classe.saldo < 0 %}text-danger{% endif %}">
+                                        {{ classe.saldo|floatformat:2 }} Kz
+                                    </strong>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="2">TOTAL</th>
+                                <th class="text-end">{{ total_debito|floatformat:2 }}</th>
+                                <th class="text-end">{{ total_credito|floatformat:2 }}</th>
+                                <th class="text-end">
+                                    {% if total_debito == total_credito %}
+                                    <span class="text-success"><i class="bi bi-check-circle me-1"></i>Equilibrado</span>
+                                    {% else %}
+                                    <span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Diferença</span>
+                                    {% endif %}
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Classes PGCA Angola -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Plano Geral de Contabilidade de Angola (PGCA)</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Contas de Balanço</h6>
+                <ul class="list-unstyled">
+                    <li><span class="badge bg-primary me-2">1</span> Meios Fixos e Investimentos</li>
+                    <li><span class="badge bg-info me-2">2</span> Existências</li>
+                    <li><span class="badge bg-success me-2">3</span> Terceiros</li>
+                    <li><span class="badge bg-warning me-2">4</span> Meios Monetários</li>
+                    <li><span class="badge bg-secondary me-2">5</span> Capital e Reservas</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6>Contas de Gestão</h6>
+                <ul class="list-unstyled">
+                    <li><span class="badge bg-danger me-2">6</span> Custos e Perdas</li>
+                    <li><span class="badge bg-success me-2">7</span> Proveitos e Ganhos</li>
+                    <li><span class="badge bg-dark me-2">8</span> Resultados</li>
+                </ul>
+                <small class="text-muted">
+                    Estrutura: X.X.X.XX.XXX (Classe.Conta.Subconta.Secção.Rubrica)
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Gráfico Receitas vs Custos
+const ctx1 = document.getElementById('receitasCustosChart').getContext('2d');
+new Chart(ctx1, {
+    type: 'bar',
+    data: {
+        labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+        datasets: [{
+            label: 'Receitas (Classe 7)',
+            data: {{ receitas_mensais|safe }},
+            backgroundColor: 'rgba(25, 135, 84, 0.7)',
+            borderColor: 'rgb(25, 135, 84)',
+            borderWidth: 1
+        }, {
+            label: 'Custos (Classe 6)',
+            data: {{ custos_mensais|safe }},
+            backgroundColor: 'rgba(220, 53, 69, 0.7)',
+            borderColor: 'rgb(220, 53, 69)',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return value.toLocaleString('pt-AO') + ' Kz';
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Gráfico Distribuição por Classe
+const ctx2 = document.getElementById('classeChart').getContext('2d');
+new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+        labels: ['1-Meios Fixos', '2-Existências', '3-Terceiros', '4-Meios Monetários', '5-Capital', '6-Custos', '7-Proveitos', '8-Resultados'],
+        datasets: [{
+            data: {{ saldos_classe_valores|safe }},
+            backgroundColor: [
+                '#0d6efd', '#0dcaf0', '#198754', '#ffc107', 
+                '#6c757d', '#dc3545', '#20c997', '#343a40'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { boxWidth: 12, font: { size: 10 } }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

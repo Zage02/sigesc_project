@@ -1,0 +1,332 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Meu Perfil - SIGESC{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item active">Meu Perfil</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Coluna Perfil -->
+        <div class="col-lg-4 mb-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5">
+                    <div class="position-relative d-inline-block mb-4">
+                        {% if user.foto %}
+                        <img src="{{ user.foto.url }}" alt="{{ user.get_full_name }}" 
+                             class="rounded-circle" width="150" height="150" style="object-fit: cover;">
+                        {% else %}
+                        <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center mx-auto" 
+                             style="width: 150px; height: 150px;">
+                            <span class="text-white display-4">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+                        </div>
+                        {% endif %}
+                        <button type="button" class="btn btn-sm btn-primary position-absolute bottom-0 end-0 rounded-circle" 
+                                data-bs-toggle="modal" data-bs-target="#fotoModal" title="Alterar foto">
+                            <i class="fas fa-camera"></i>
+                        </button>
+                    </div>
+                    <h4 class="mb-1">{{ user.get_full_name|default:user.username }}</h4>
+                    <p class="text-muted mb-2">{{ user.cargo|default:"Utilizador" }}</p>
+                    <span class="badge bg-{{ user.tipo_usuario|default:'secondary' }}">
+                        {% if user.tipo_usuario == 'admin' %}Administrador
+                        {% elif user.tipo_usuario == 'diretor' %}Director
+                        {% elif user.tipo_usuario == 'professor' %}Professor
+                        {% elif user.tipo_usuario == 'secretario' %}Secretário
+                        {% elif user.tipo_usuario == 'financeiro' %}Financeiro
+                        {% else %}Utilizador{% endif %}
+                    </span>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="text-start">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-envelope text-muted me-3" style="width: 20px;"></i>
+                            <span>{{ user.email|default:"Não informado" }}</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-phone text-muted me-3" style="width: 20px;"></i>
+                            <span>{{ user.telefone|default:"Não informado" }}</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-school text-muted me-3" style="width: 20px;"></i>
+                            <span>{{ user.escola.nome|default:"Sem escola" }}</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-calendar text-muted me-3" style="width: 20px;"></i>
+                            <span>Membro desde {{ user.date_joined|date:"d/m/Y" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Estatísticas -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-transparent">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Estatísticas</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Último acesso:</span>
+                        <strong>{{ user.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Total de acessos:</span>
+                        <strong>{{ total_acessos|default:"0" }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Acções realizadas:</span>
+                        <strong>{{ total_accoes|default:"0" }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Coluna Formulários -->
+        <div class="col-lg-8">
+            <!-- Dados Pessoais -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>Dados Pessoais</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'core:perfil_update' %}">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Primeiro Nome <span class="text-danger">*</span></label>
+                                <input type="text" name="first_name" class="form-control" 
+                                       value="{{ user.first_name }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Último Nome <span class="text-danger">*</span></label>
+                                <input type="text" name="last_name" class="form-control" 
+                                       value="{{ user.last_name }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email <span class="text-danger">*</span></label>
+                                <input type="email" name="email" class="form-control" 
+                                       value="{{ user.email }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Telefone</label>
+                                <input type="tel" name="telefone" class="form-control telefone-mask" 
+                                       value="{{ user.telefone }}" placeholder="+244 XXX XXX XXX">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">NIF</label>
+                                <input type="text" name="nif" class="form-control nif-mask" 
+                                       value="{{ user.nif }}" placeholder="00000000000000">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Data de Nascimento</label>
+                                <input type="date" name="data_nascimento" class="form-control" 
+                                       value="{{ user.data_nascimento|date:'Y-m-d' }}">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Morada</label>
+                                <textarea name="endereco" class="form-control" rows="2">{{ user.endereco }}</textarea>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Guardar Alterações
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Alterar Senha -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="fas fa-lock me-2"></i>Alterar Senha</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'core:alterar_senha' %}">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label">Senha Actual <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" name="senha_actual" class="form-control" required id="senhaActual">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('senhaActual')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Nova Senha <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" name="nova_senha" class="form-control" required id="novaSenha"
+                                           pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" 
+                                           title="Mínimo 8 caracteres, 1 maiúscula, 1 minúscula e 1 número">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('novaSenha')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <small class="text-muted">Mínimo 8 caracteres, incluindo maiúsculas, minúsculas e números</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Confirmar Nova Senha <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" name="confirmar_senha" class="form-control" required id="confirmarSenha">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('confirmarSenha')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-key me-2"></i>Alterar Senha
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Preferências -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Preferências</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'core:preferencias_update' %}">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Idioma</label>
+                                <select name="idioma" class="form-select">
+                                    <option value="pt-ao" selected>Português (Angola)</option>
+                                    <option value="pt-br">Português (Brasil)</option>
+                                    <option value="en">English</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Fuso Horário</label>
+                                <select name="timezone" class="form-select">
+                                    <option value="Africa/Luanda" selected>Africa/Luanda (WAT)</option>
+                                    <option value="UTC">UTC</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="notificacoes_email" 
+                                           id="notificacoesEmail" {% if user.notificacoes_email %}checked{% endif %}>
+                                    <label class="form-check-label" for="notificacoesEmail">
+                                        Receber notificações por email
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="notificacoes_sistema" 
+                                           id="notificacoesSistema" {% if user.notificacoes_sistema %}checked{% endif %}>
+                                    <label class="form-check-label" for="notificacoesSistema">
+                                        Receber notificações do sistema
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check me-2"></i>Guardar Preferências
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Foto -->
+<div class="modal fade" id="fotoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Alterar Foto de Perfil</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'core:foto_update' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <div id="previewFoto" class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center" 
+                             style="width: 150px; height: 150px; overflow: hidden;">
+                            {% if user.foto %}
+                            <img src="{{ user.foto.url }}" alt="Preview" class="img-fluid" id="imgPreview">
+                            {% else %}
+                            <i class="fas fa-user fa-4x text-muted" id="iconPreview"></i>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Selecionar Imagem</label>
+                        <input type="file" name="foto" class="form-control" accept="image/*" id="inputFoto">
+                        <small class="text-muted">Formatos aceites: JPG, PNG. Tamanho máximo: 2MB</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Carregar Foto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    const icon = input.nextElementSibling.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}
+
+// Preview foto
+document.getElementById('inputFoto')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('previewFoto');
+            preview.innerHTML = `<img src="${e.target.result}" alt="Preview" class="img-fluid" style="width: 100%; height: 100%; object-fit: cover;">`;
+        }
+        reader.readAsDataURL(file);
+    }
+});
+
+// Validação senha
+document.querySelector('form[action*="alterar_senha"]')?.addEventListener('submit', function(e) {
+    const novaSenha = document.getElementById('novaSenha').value;
+    const confirmarSenha = document.getElementById('confirmarSenha').value;
+    
+    if (novaSenha !== confirmarSenha) {
+        e.preventDefault();
+        alert('As senhas não coincidem!');
+        return false;
+    }
+});
+</script>
+{% endblock %}

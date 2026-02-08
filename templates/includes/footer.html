@@ -1,0 +1,28 @@
+{% load static %}
+<footer class="footer mt-auto py-3 bg-light border-top">
+    <div class="container-fluid">
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div class="col-md-4 d-flex align-items-center">
+                <span class="text-muted small">
+                    &copy; {{ ano_atual|default:"2024" }} SIGESC - Sistema de Gestão Escolar
+                </span>
+            </div>
+            <div class="col-md-4 d-flex justify-content-center">
+                <span class="text-muted small">
+                    <i class="bi bi-flag me-1"></i> Desenvolvido para Angola
+                </span>
+            </div>
+            <ul class="nav col-md-4 justify-content-end">
+                <li class="nav-item">
+                    <a href="#" class="nav-link px-2 text-muted small">Termos</a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link px-2 text-muted small">Privacidade</a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link px-2 text-muted small">Suporte</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</footer>

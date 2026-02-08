@@ -1,0 +1,356 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Editar{% else %}Nova{% endif %} Matrícula - SIGESC{% endblock %}
+
+{% block page_title %}{% if form.instance.pk %}Editar Matrícula{% else %}Nova Matrícula{% endif %}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{% url 'pedagogico:matricula_list' %}">Matrículas</a></li>
+<li class="breadcrumb-item active">{% if form.instance.pk %}Editar{% else %}Nova{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" id="matriculaForm">
+    {% csrf_token %}
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Dados do Aluno -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-person me-2"></i>Seleccionar Aluno</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label">Aluno <span class="text-danger">*</span></label>
+                            <select name="aluno" id="id_aluno" class="form-select select2-aluno" required>
+                                <option value="">Pesquisar aluno...</option>
+                                {% if form.instance.aluno %}
+                                <option value="{{ form.instance.aluno.pk }}" selected>{{ form.instance.aluno.nome }} - {{ form.instance.aluno.numero_processo }}</option>
+                                {% endif %}
+                            </select>
+                            {% if form.aluno.errors %}
+                            <div class="invalid-feedback d-block">{{ form.aluno.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Info do aluno selecionado -->
+                    <div id="alunoInfo" class="mt-3" style="display: none;">
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-3 text-center">
+                                <img id="alunoFoto" src="" class="avatar-lg rounded-circle" alt="Foto">
+                            </div>
+                            <div class="col-md-9">
+                                <h5 id="alunoNome"></h5>
+                                <p class="mb-1"><strong>Nº Processo:</strong> <span id="alunoProcesso"></span></p>
+                                <p class="mb-1"><strong>Data Nascimento:</strong> <span id="alunoNascimento"></span></p>
+                                <p class="mb-1"><strong>Encarregado:</strong> <span id="alunoEncarregado"></span></p>
+                                <p class="mb-0"><strong>Última Classe:</strong> <span id="alunoUltimaClasse"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dados da Matrícula -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-journal-text me-2"></i>Dados da Matrícula</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Ano Letivo <span class="text-danger">*</span></label>
+                            <select name="ano_letivo" class="form-select" required>
+                                <option value="">Seleccione...</option>
+                                {% for ano in anos_letivos %}
+                                <option value="{{ ano.id }}" {% if form.instance.ano_letivo_id == ano.id or ano.activo %}selected{% endif %}>{{ ano.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Classe <span class="text-danger">*</span></label>
+                            <select name="classe" id="id_classe" class="form-select" required>
+                                <option value="">Seleccione...</option>
+                                {% for classe in classes %}
+                                <option value="{{ classe.id }}" {% if form.instance.turma.classe_id == classe.id %}selected{% endif %}>{{ classe.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Turma <span class="text-danger">*</span></label>
+                            <select name="turma" id="id_turma" class="form-select" required>
+                                <option value="">Seleccione classe primeiro</option>
+                                {% if form.instance.turma %}
+                                <option value="{{ form.instance.turma.pk }}" selected>{{ form.instance.turma.nome }}</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Matrícula <span class="text-danger">*</span></label>
+                            <select name="tipo" class="form-select" required>
+                                <option value="nova" {% if form.instance.tipo == 'nova' %}selected{% endif %}>Nova Matrícula</option>
+                                <option value="renovacao" {% if form.instance.tipo == 'renovacao' %}selected{% endif %}>Renovação</option>
+                                <option value="transferencia" {% if form.instance.tipo == 'transferencia' %}selected{% endif %}>Transferência</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Data da Matrícula <span class="text-danger">*</span></label>
+                            <input type="text" name="data_matricula" class="form-control datepicker" 
+                                   value="{{ form.instance.data_matricula|date:'d/m/Y'|default:'' }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nº Matrícula</label>
+                            <input type="text" name="numero" class="form-control" 
+                                   value="{{ form.instance.numero }}" placeholder="Gerado automaticamente" readonly>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dados de Transferência (condicional) -->
+            <div class="card mb-4" id="transferenciaDados" style="display: none;">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-arrow-left-right me-2"></i>Dados de Transferência</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Escola de Origem</label>
+                            <input type="text" name="escola_origem" class="form-control" 
+                                   value="{{ form.instance.escola_origem }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Motivo da Transferência</label>
+                            <input type="text" name="motivo_transferencia" class="form-control" 
+                                   value="{{ form.instance.motivo_transferencia }}">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Documento de Transferência</label>
+                            <input type="file" name="documento_transferencia" class="form-control" accept=".pdf,.jpg,.png">
+                            {% if form.instance.documento_transferencia %}
+                            <small class="text-muted">Actual: <a href="{{ form.instance.documento_transferencia.url }}" target="_blank">Ver documento</a></small>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documentos -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-file-earmark-text me-2"></i>Documentos Entregues</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="doc_cedula" class="form-check-input" id="doc_cedula"
+                                       {% if form.instance.doc_cedula %}checked{% endif %}>
+                                <label class="form-check-label" for="doc_cedula">Cédula/BI</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="doc_fotos" class="form-check-input" id="doc_fotos"
+                                       {% if form.instance.doc_fotos %}checked{% endif %}>
+                                <label class="form-check-label" for="doc_fotos">Fotos tipo passe</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="doc_certificado" class="form-check-input" id="doc_certificado"
+                                       {% if form.instance.doc_certificado %}checked{% endif %}>
+                                <label class="form-check-label" for="doc_certificado">Certificado anterior</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="doc_declaracao" class="form-check-input" id="doc_declaracao"
+                                       {% if form.instance.doc_declaracao %}checked{% endif %}>
+                                <label class="form-check-label" for="doc_declaracao">Declaração c/ notas</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="doc_vacinas" class="form-check-input" id="doc_vacinas"
+                                       {% if form.instance.doc_vacinas %}checked{% endif %}>
+                                <label class="form-check-label" for="doc_vacinas">Cartão de vacinas</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="doc_atestado" class="form-check-input" id="doc_atestado"
+                                       {% if form.instance.doc_atestado %}checked{% endif %}>
+                                <label class="form-check-label" for="doc_atestado">Atestado médico</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Observações -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-chat-text me-2"></i>Observações</h5>
+                </div>
+                <div class="card-body">
+                    <textarea name="observacoes" class="form-control" rows="3" placeholder="Observações adicionais...">{{ form.instance.observacoes }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Status -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Status</h5>
+                </div>
+                <div class="card-body">
+                    <select name="status" class="form-select">
+                        <option value="activa" {% if form.instance.status == 'activa' or not form.instance.pk %}selected{% endif %}>Activa</option>
+                        <option value="cancelada" {% if form.instance.status == 'cancelada' %}selected{% endif %}>Cancelada</option>
+                        <option value="transferida" {% if form.instance.status == 'transferida' %}selected{% endif %}>Transferida</option>
+                        <option value="concluida" {% if form.instance.status == 'concluida' %}selected{% endif %}>Concluída</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Propinas -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-cash me-2"></i>Configuração de Propinas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tabela de Propina</label>
+                        <select name="tabela_propina" class="form-select">
+                            <option value="">Usar padrão da classe</option>
+                            {% for tabela in tabelas_propina %}
+                            <option value="{{ tabela.id }}" {% if form.instance.tabela_propina_id == tabela.id %}selected{% endif %}>
+                                {{ tabela.nome }} - {{ tabela.valor|floatformat:2 }} Kz
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="gerar_propinas" class="form-check-input" id="gerar_propinas" checked>
+                        <label class="form-check-label" for="gerar_propinas">Gerar propinas automaticamente</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Taxa de Matrícula -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-receipt me-2"></i>Taxa de Matrícula</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Valor da Taxa (Kz)</label>
+                        <input type="text" name="taxa_matricula" class="form-control money-mask" 
+                               value="{{ form.instance.taxa_matricula|default:'0.00' }}">
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="taxa_paga" class="form-check-input" id="taxa_paga"
+                               {% if form.instance.taxa_paga %}checked{% endif %}>
+                        <label class="form-check-label" for="taxa_paga">Taxa já foi paga</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Acções -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Guardar Matrícula
+                        </button>
+                        <button type="submit" name="save_add" value="1" class="btn btn-outline-primary">
+                            <i class="bi bi-plus-lg me-1"></i>Guardar e Adicionar Outra
+                        </button>
+                        <a href="{% url 'pedagogico:matricula_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg me-1"></i>Cancelar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Select2 para alunos com AJAX
+    $('.select2-aluno').select2({
+        theme: 'bootstrap-5',
+        ajax: {
+            url: '{% url "api:aluno-list" %}',
+            dataType: 'json',
+            delay: 250,
+            data: function(params) {
+                return { search: params.term };
+            },
+            processResults: function(data) {
+                return {
+                    results: data.results.map(function(item) {
+                        return { id: item.id, text: item.nome + ' - ' + item.numero_processo, aluno: item };
+                    })
+                };
+            }
+        },
+        minimumInputLength: 2,
+        placeholder: 'Pesquisar aluno...'
+    }).on('select2:select', function(e) {
+        var aluno = e.params.data.aluno;
+        if (aluno) {
+            $('#alunoInfo').show();
+            $('#alunoNome').text(aluno.nome);
+            $('#alunoProcesso').text(aluno.numero_processo);
+            $('#alunoNascimento').text(aluno.data_nascimento);
+            $('#alunoEncarregado').text(aluno.encarregado_nome || 'N/A');
+            $('#alunoUltimaClasse').text(aluno.ultima_classe || 'N/A');
+            if (aluno.foto) {
+                $('#alunoFoto').attr('src', aluno.foto).show();
+            } else {
+                $('#alunoFoto').hide();
+            }
+        }
+    });
+
+    // Carregar turmas ao mudar classe
+    $('#id_classe').change(function() {
+        var classeId = $(this).val();
+        var turmaSelect = $('#id_turma');
+        turmaSelect.html('<option value="">Carregando...</option>');
+        
+        if (classeId) {
+            $.get('{% url "api:turma-list" %}', {classe: classeId}, function(data) {
+                turmaSelect.html('<option value="">Seleccione...</option>');
+                data.results.forEach(function(turma) {
+                    turmaSelect.append('<option value="' + turma.id + '">' + turma.nome + ' (' + turma.turno + ')</option>');
+                });
+            });
+        } else {
+            turmaSelect.html('<option value="">Seleccione classe primeiro</option>');
+        }
+    });
+
+    // Mostrar/ocultar dados de transferência
+    $('select[name="tipo"]').change(function() {
+        if ($(this).val() === 'transferencia') {
+            $('#transferenciaDados').slideDown();
+        } else {
+            $('#transferenciaDados').slideUp();
+        }
+    }).trigger('change');
+});
+</script>
+{% endblock %}

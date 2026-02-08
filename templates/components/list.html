@@ -1,0 +1,206 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb" class="px-4 pt-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+        {% if modulo %}
+        <li class="breadcrumb-item"><a href="#">{{ modulo }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active">{{ titulo }}</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center px-4 py-3">
+    <div>
+        <h1 class="h3 mb-0 fw-bold text-dark">{{ titulo }}</h1>
+        <p class="text-muted mb-0">{{ subtitulo|default:"Gestão de registos" }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if export_url %}
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-download me-1"></i>Exportar
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ export_url }}?format=xlsx"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Excel</a></li>
+                <li><a class="dropdown-item" href="{{ export_url }}?format=pdf"><i class="bi bi-file-earmark-pdf me-2 text-danger"></i>PDF</a></li>
+                <li><a class="dropdown-item" href="{{ export_url }}?format=csv"><i class="bi bi-file-earmark-text me-2"></i>CSV</a></li>
+            </ul>
+        </div>
+        {% endif %}
+        
+        {% if create_url %}
+        <a href="{{ create_url }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>{{ btn_criar|default:"Novo" }}
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Filtros -->
+{% if filtro_form %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            {% for field in filtro_form %}
+            <div class="col-md-{{ field.field.widget.attrs.col|default:'3' }}">
+                <label class="form-label small text-muted">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>Filtrar
+                </button>
+                <a href="{{ request.path }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg me-1"></i>Limpar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Tabela de Dados -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover datatable mb-0">
+                <thead class="table-light">
+                    <tr>
+                        {% for col in colunas %}
+                        <th>{{ col }}</th>
+                        {% endfor %}
+                        <th class="text-center" style="width: 120px;">Acções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% block table_body %}
+                    {% for item in object_list %}
+                    <tr>
+                        {% block table_row %}
+                        <!-- Override in child templates -->
+                        {% endblock %}
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                {% if detail_url_name %}
+                                <a href="{% url detail_url_name item.pk %}" class="btn btn-outline-info" 
+                                   data-bs-toggle="tooltip" title="Ver detalhes">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% endif %}
+                                {% if edit_url_name %}
+                                <a href="{% url edit_url_name item.pk %}" class="btn btn-outline-warning"
+                                   data-bs-toggle="tooltip" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                                {% if delete_url_name %}
+                                <button type="button" class="btn btn-outline-danger" 
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal{{ item.pk }}"
+                                        title="Eliminar">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <!-- Modal de Confirmação de Exclusão -->
+                    {% if delete_url_name %}
+                    <div class="modal fade" id="deleteModal{{ item.pk }}" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header border-0">
+                                    <h5 class="modal-title text-danger">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>Confirmar Exclusão
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body text-center py-4">
+                                    <i class="bi bi-trash fs-1 text-danger mb-3 d-block"></i>
+                                    <p class="mb-0">Tem certeza que deseja eliminar este registo?</p>
+                                    <p class="text-muted small">Esta acção não pode ser desfeita.</p>
+                                </div>
+                                <div class="modal-footer border-0">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                        Cancelar
+                                    </button>
+                                    <form method="post" action="{% url delete_url_name item.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger">
+                                            <i class="bi bi-trash me-1"></i>Eliminar
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% empty %}
+                    <tr>
+                        <td colspan="{{ colunas|length|add:1 }}" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                            <h5 class="text-muted">Nenhum registo encontrado</h5>
+                            <p class="text-muted mb-0">{{ empty_message|default:"Não há registos para exibir." }}</p>
+                            {% if create_url %}
+                            <a href="{{ create_url }}" class="btn btn-primary mt-3">
+                                <i class="bi bi-plus-lg me-1"></i>{{ btn_criar|default:"Criar primeiro registo" }}
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% endblock %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Paginação -->
+    {% if page_obj %}
+    <div class="card-footer bg-transparent border-0 d-flex justify-content-between align-items-center">
+        <small class="text-muted">
+            Mostrando {{ page_obj.start_index }}-{{ page_obj.end_index }} de {{ page_obj.paginator.count }} registos
+        </small>
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1">&laquo; Primeira</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Anterior</a>
+                </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">Próxima</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Última &raquo;</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

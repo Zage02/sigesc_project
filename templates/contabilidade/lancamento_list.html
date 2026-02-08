@@ -1,0 +1,323 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Lançamentos Contábeis - SIGESC{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'contabilidade:dashboard' %}">Contabilidade</a></li>
+        <li class="breadcrumb-item active">Lançamentos</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'contabilidade:lancamento_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus me-2"></i>Novo Lançamento
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Filtros -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Data Início</label>
+                    <input type="date" name="data_inicio" class="form-control" value="{{ request.GET.data_inicio }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Data Fim</label>
+                    <input type="date" name="data_fim" class="form-control" value="{{ request.GET.data_fim }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Tipo Documento</label>
+                    <select name="tipo_documento" class="form-select">
+                        <option value="">Todos</option>
+                        <option value="FAT" {% if request.GET.tipo_documento == 'FAT' %}selected{% endif %}>Factura</option>
+                        <option value="REC" {% if request.GET.tipo_documento == 'REC' %}selected{% endif %}>Recibo</option>
+                        <option value="NC" {% if request.GET.tipo_documento == 'NC' %}selected{% endif %}>Nota Crédito</option>
+                        <option value="ND" {% if request.GET.tipo_documento == 'ND' %}selected{% endif %}>Nota Débito</option>
+                        <option value="GR" {% if request.GET.tipo_documento == 'GR' %}selected{% endif %}>Guia Receita</option>
+                        <option value="DOC" {% if request.GET.tipo_documento == 'DOC' %}selected{% endif %}>Documento</option>
+                        <option value="OPB" {% if request.GET.tipo_documento == 'OPB' %}selected{% endif %}>Op. Bancária</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Conta</label>
+                    <select name="conta" class="form-select select2">
+                        <option value="">Todas</option>
+                        {% for conta in contas %}
+                        <option value="{{ conta.id }}" {% if request.GET.conta == conta.id|stringformat:"s" %}selected{% endif %}>
+                            {{ conta.codigo }} - {{ conta.nome }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Centro de Custo</label>
+                    <select name="centro_custo" class="form-select">
+                        <option value="">Todos</option>
+                        {% for centro in centros_custo %}
+                        <option value="{{ centro.id }}" {% if request.GET.centro_custo == centro.id|stringformat:"s" %}selected{% endif %}>
+                            {{ centro.nome }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <a href="{% url 'contabilidade:lancamento_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Resumo -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-white-50 mb-1">Total Lançamentos</h6>
+                            <h3 class="mb-0">{{ total_lancamentos|default:"0" }}</h3>
+                        </div>
+                        <i class="fas fa-file-alt fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-white-50 mb-1">Total Débitos</h6>
+                            <h3 class="mb-0">{{ total_debitos|floatformat:2|default:"0,00" }} Kz</h3>
+                        </div>
+                        <i class="fas fa-arrow-up fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-white-50 mb-1">Total Créditos</h6>
+                            <h3 class="mb-0">{{ total_creditos|floatformat:2|default:"0,00" }} Kz</h3>
+                        </div>
+                        <i class="fas fa-arrow-down fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-white-50 mb-1">Balanço</h6>
+                            <h3 class="mb-0">
+                                {% if total_debitos == total_creditos %}
+                                <i class="fas fa-check-circle me-1"></i>Equilibrado
+                                {% else %}
+                                <i class="fas fa-exclamation-circle me-1"></i>Verificar
+                                {% endif %}
+                            </h3>
+                        </div>
+                        <i class="fas fa-balance-scale fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tabela de Lançamentos -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Lançamentos Contábeis</h5>
+            <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" onclick="exportarExcel()">
+                    <i class="fas fa-file-excel me-1"></i>Excel
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="exportarPDF()">
+                    <i class="fas fa-file-pdf me-1"></i>PDF
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                    <i class="fas fa-print me-1"></i>Imprimir
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="lancamentosTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="100">Nº Doc.</th>
+                            <th width="100">Data</th>
+                            <th width="80">Tipo</th>
+                            <th>Descrição</th>
+                            <th>Conta</th>
+                            <th class="text-end" width="130">Débito</th>
+                            <th class="text-end" width="130">Crédito</th>
+                            <th width="100">Acções</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lancamento in lancamentos %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'contabilidade:lancamento_detail' lancamento.id %}" class="fw-bold text-decoration-none">
+                                    {{ lancamento.numero_documento }}
+                                </a>
+                            </td>
+                            <td>{{ lancamento.data|date:"d/m/Y" }}</td>
+                            <td>
+                                <span class="badge bg-{% if lancamento.tipo_documento == 'FAT' %}primary{% elif lancamento.tipo_documento == 'REC' %}success{% elif lancamento.tipo_documento == 'NC' %}warning{% elif lancamento.tipo_documento == 'ND' %}danger{% else %}secondary{% endif %}">
+                                    {{ lancamento.get_tipo_documento_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span title="{{ lancamento.descricao }}">
+                                    {{ lancamento.descricao|truncatechars:50 }}
+                                </span>
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {% for item in lancamento.itens.all|slice:":2" %}
+                                    {{ item.conta.codigo }}{% if not forloop.last %}, {% endif %}
+                                    {% endfor %}
+                                    {% if lancamento.itens.count > 2 %}...{% endif %}
+                                </small>
+                            </td>
+                            <td class="text-end text-success fw-bold">
+                                {{ lancamento.total_debito|floatformat:2 }} Kz
+                            </td>
+                            <td class="text-end text-danger fw-bold">
+                                {{ lancamento.total_credito|floatformat:2 }} Kz
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'contabilidade:lancamento_detail' lancamento.id %}" 
+                                       class="btn btn-outline-primary" title="Ver detalhes">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'contabilidade:lancamento_edit' lancamento.id %}" 
+                                       class="btn btn-outline-secondary" title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-danger" title="Estornar"
+                                            onclick="estornarLancamento({{ lancamento.id }})">
+                                        <i class="fas fa-undo"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5">
+                                <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                                <p class="text-muted mb-0">Nenhum lançamento encontrado</p>
+                                <a href="{% url 'contabilidade:lancamento_create' %}" class="btn btn-primary btn-sm mt-3">
+                                    <i class="fas fa-plus me-2"></i>Criar Primeiro Lançamento
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if lancamentos %}
+                    <tfoot class="table-light">
+                        <tr class="fw-bold">
+                            <td colspan="5" class="text-end">TOTAIS:</td>
+                            <td class="text-end text-success">{{ total_debitos|floatformat:2 }} Kz</td>
+                            <td class="text-end text-danger">{{ total_creditos|floatformat:2 }} Kz</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+        {% if lancamentos %}
+        <div class="card-footer bg-transparent">
+            {% include 'components/pagination.html' %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Estorno -->
+<div class="modal fade" id="estornoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title"><i class="fas fa-undo me-2"></i>Estornar Lançamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" id="estornoForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Esta acção irá criar um lançamento de estorno com valores invertidos.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Motivo do Estorno <span class="text-danger">*</span></label>
+                        <textarea name="motivo" class="form-control" rows="3" required 
+                                  placeholder="Descreva o motivo do estorno..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Data do Estorno</label>
+                        <input type="date" name="data_estorno" class="form-control" value="{{ "now"|date:"Y-m-d" }}">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-undo me-2"></i>Confirmar Estorno
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // DataTable
+    $('#lancamentosTable').DataTable({
+        ...dataTableDefaults,
+        order: [[1, 'desc']],
+        columnDefs: [
+            { orderable: false, targets: [7] }
+        ]
+    });
+});
+
+function estornarLancamento(id) {
+    const form = document.getElementById('estornoForm');
+    form.action = `/contabilidade/lancamentos/${id}/estornar/`;
+    new bootstrap.Modal(document.getElementById('estornoModal')).show();
+}
+
+function exportarExcel() {
+    window.location.href = '{% url "contabilidade:lancamento_list" %}?format=xlsx&' + window.location.search.substring(1);
+}
+
+function exportarPDF() {
+    window.location.href = '{% url "contabilidade:lancamento_list" %}?format=pdf&' + window.location.search.substring(1);
+}
+</script>
+{% endblock %}

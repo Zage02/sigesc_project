@@ -1,0 +1,345 @@
+{% load static %}
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-content">
+        <!-- Menu Principal -->
+        <ul class="nav flex-column">
+            <!-- Dashboard -->
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" 
+                   href="{% url 'core:dashboard' %}">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            
+            <!-- Pedagógico -->
+            <li class="nav-item">
+                <a class="nav-link collapsed" data-bs-toggle="collapse" href="#pedagogicoMenu" 
+                   role="button" aria-expanded="false" aria-controls="pedagogicoMenu">
+                    <i class="bi bi-mortarboard"></i>
+                    <span>Pedagógico</span>
+                    <i class="bi bi-chevron-down ms-auto"></i>
+                </a>
+                <div class="collapse submenu" id="pedagogicoMenu">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pedagogico:aluno_list' %}">
+                                <i class="bi bi-people"></i>Alunos
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pedagogico:matricula_list' %}">
+                                <i class="bi bi-file-earmark-text"></i>Matrículas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pedagogico:turma_list' %}">
+                                <i class="bi bi-collection"></i>Turmas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pedagogico:classe_list' %}">
+                                <i class="bi bi-layers"></i>Classes
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pedagogico:disciplina_list' %}">
+                                <i class="bi bi-book"></i>Disciplinas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pedagogico:avaliacao_list' %}">
+                                <i class="bi bi-clipboard-check"></i>Avaliações
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pedagogico:nota_list' %}">
+                                <i class="bi bi-journal-check"></i>Notas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pedagogico:presenca_list' %}">
+                                <i class="bi bi-calendar-check"></i>Presenças
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- Financeiro -->
+            <li class="nav-item">
+                <a class="nav-link collapsed" data-bs-toggle="collapse" href="#financeiroMenu" 
+                   role="button" aria-expanded="false" aria-controls="financeiroMenu">
+                    <i class="bi bi-cash-coin"></i>
+                    <span>Financeiro</span>
+                    <i class="bi bi-chevron-down ms-auto"></i>
+                </a>
+                <div class="collapse submenu" id="financeiroMenu">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'financeiro:propina_list' %}">
+                                <i class="bi bi-receipt"></i>Propinas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'financeiro:pagamento_list' %}">
+                                <i class="bi bi-cash-stack"></i>Pagamentos
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'financeiro:cobranca_list' %}">
+                                <i class="bi bi-file-earmark-text"></i>Cobranças
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'financeiro:tabela_propina_list' %}">
+                                <i class="bi bi-table"></i>Tabela Propinas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'financeiro:caixa_list' %}">
+                                <i class="bi bi-safe"></i>Caixa Diário
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'financeiro:relatorio_financeiro' %}">
+                                <i class="bi bi-graph-up"></i>Relatórios
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- Contabilidade -->
+            <li class="nav-item">
+                <a class="nav-link collapsed" data-bs-toggle="collapse" href="#contabilidadeMenu" 
+                   role="button" aria-expanded="false" aria-controls="contabilidadeMenu">
+                    <i class="bi bi-journal-text"></i>
+                    <span>Contabilidade</span>
+                    <i class="bi bi-chevron-down ms-auto"></i>
+                </a>
+                <div class="collapse submenu" id="contabilidadeMenu">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contabilidade:dashboard' %}">
+                                <i class="bi bi-speedometer"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contabilidade:plano_conta_list' %}">
+                                <i class="bi bi-diagram-3"></i>Plano de Contas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contabilidade:lancamento_list' %}">
+                                <i class="bi bi-pencil-square"></i>Lançamentos
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contabilidade:exercicio_list' %}">
+                                <i class="bi bi-calendar-range"></i>Exercícios
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contabilidade:balancete' %}">
+                                <i class="bi bi-file-earmark-spreadsheet"></i>Balancete
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contabilidade:dre' %}">
+                                <i class="bi bi-bar-chart"></i>DRE
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contabilidade:balanco' %}">
+                                <i class="bi bi-file-spreadsheet"></i>Balanço
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- Recursos Humanos -->
+            <li class="nav-item">
+                <a class="nav-link collapsed" data-bs-toggle="collapse" href="#rhMenu" 
+                   role="button" aria-expanded="false" aria-controls="rhMenu">
+                    <i class="bi bi-person-badge"></i>
+                    <span>Recursos Humanos</span>
+                    <i class="bi bi-chevron-down ms-auto"></i>
+                </a>
+                <div class="collapse submenu" id="rhMenu">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'rh:dashboard' %}">
+                                <i class="bi bi-speedometer"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'rh:funcionario_list' %}">
+                                <i class="bi bi-people"></i>Funcionários
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'rh:departamento_list' %}">
+                                <i class="bi bi-building"></i>Departamentos
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'rh:cargo_list' %}">
+                                <i class="bi bi-briefcase"></i>Cargos
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'rh:folha_pagamento_list' %}">
+                                <i class="bi bi-cash"></i>Folha Pagamento
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'rh:ferias_list' %}">
+                                <i class="bi bi-sun"></i>Férias
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'rh:ponto_list' %}">
+                                <i class="bi bi-clock"></i>Ponto
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'rh:tabela_irt' %}">
+                                <i class="bi bi-percent"></i>Tabela IRT
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- Separador -->
+            <li class="nav-item mt-3 mb-2">
+                <span class="sidebar-heading px-3 text-uppercase small">Administração</span>
+            </li>
+            
+            <!-- Configurações -->
+            <li class="nav-item">
+                <a class="nav-link collapsed" data-bs-toggle="collapse" href="#configMenu" 
+                   role="button" aria-expanded="false" aria-controls="configMenu">
+                    <i class="bi bi-gear"></i>
+                    <span>Configurações</span>
+                    <i class="bi bi-chevron-down ms-auto"></i>
+                </a>
+                <div class="collapse submenu" id="configMenu">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'core:escola_update' %}">
+                                <i class="bi bi-building"></i>Escola
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'core:ano_letivo_list' %}">
+                                <i class="bi bi-calendar"></i>Anos Lectivos
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'core:usuario_list' %}">
+                                <i class="bi bi-people"></i>Usuários
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'core:configuracoes' %}">
+                                <i class="bi bi-sliders"></i>Sistema
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- Relatórios -->
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'core:relatorios' %}">
+                    <i class="bi bi-file-earmark-bar-graph"></i>
+                    <span>Relatórios</span>
+                </a>
+            </li>
+            
+            <!-- Ajuda -->
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#helpModal">
+                    <i class="bi bi-question-circle"></i>
+                    <span>Ajuda</span>
+                </a>
+            </li>
+        </ul>
+        
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer mt-auto p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <small class="text-muted">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    {{ ano_letivo_atual.designacao|default:"Sem ano activo" }}
+                </small>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<!-- Help Modal -->
+<div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="helpModalLabel">
+                    <i class="bi bi-question-circle me-2"></i>Central de Ajuda
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100 border-0 bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-book fs-1 text-primary"></i>
+                                <h6 class="mt-2">Documentação</h6>
+                                <p class="small text-muted">Guias e manuais do sistema</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100 border-0 bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-play-circle fs-1 text-success"></i>
+                                <h6 class="mt-2">Tutoriais</h6>
+                                <p class="small text-muted">Vídeos explicativos</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100 border-0 bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-headset fs-1 text-warning"></i>
+                                <h6 class="mt-2">Suporte</h6>
+                                <p class="small text-muted">Contacte a equipa</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <h6>Atalhos de Teclado</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <kbd>Ctrl</kbd> + <kbd>N</kbd> - Novo registo<br>
+                        <kbd>Ctrl</kbd> + <kbd>S</kbd> - Guardar<br>
+                        <kbd>Ctrl</kbd> + <kbd>/</kbd> - Pesquisar
+                    </div>
+                    <div class="col-md-6">
+                        <kbd>Esc</kbd> - Fechar modal<br>
+                        <kbd>F1</kbd> - Ajuda<br>
+                        <kbd>F5</kbd> - Actualizar
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="text-muted small me-auto">SIGESC v1.0 - Sistema de Gestão Escolar</span>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>

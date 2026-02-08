@@ -1,0 +1,273 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Folhas de Pagamento - SIGESC{% endblock %}
+
+{% block page_title %}Folhas de Pagamento{% endblock %}
+{% block page_subtitle %}Gestão de folhas de salários{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'rh:dashboard' %}">Recursos Humanos</a></li>
+<li class="breadcrumb-item active">Folhas de Pagamento</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'rh:folha_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> Gerar Nova Folha
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">Ano</label>
+                <select name="ano" class="form-select">
+                    {% for ano in anos %}
+                    <option value="{{ ano }}" {% if request.GET.ano == ano|stringformat:"i" %}selected{% endif %}>{{ ano }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Mês</label>
+                <select name="mes" class="form-select">
+                    <option value="">Todos</option>
+                    {% for m in meses %}
+                    <option value="{{ m.0 }}" {% if request.GET.mes == m.0|stringformat:"i" %}selected{% endif %}>{{ m.1 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Estado</label>
+                <select name="status" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="rascunho" {% if request.GET.status == 'rascunho' %}selected{% endif %}>Rascunho</option>
+                    <option value="calculada" {% if request.GET.status == 'calculada' %}selected{% endif %}>Calculada</option>
+                    <option value="aprovada" {% if request.GET.status == 'aprovada' %}selected{% endif %}>Aprovada</option>
+                    <option value="paga" {% if request.GET.status == 'paga' %}selected{% endif %}>Paga</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i> Filtrar
+                </button>
+                <a href="{% url 'rh:folha_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i> Limpar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Cards Resumo -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">Total Bruto</h6>
+                        <h4 class="mb-0">{{ total_bruto|floatformat:2|default:"0.00" }} Kz</h4>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">Total Descontos</h6>
+                        <h4 class="mb-0">{{ total_descontos|floatformat:2|default:"0.00" }} Kz</h4>
+                    </div>
+                    <i class="bi bi-dash-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">Total Líquido</h6>
+                        <h4 class="mb-0">{{ total_liquido|floatformat:2|default:"0.00" }} Kz</h4>
+                    </div>
+                    <i class="bi bi-wallet2 fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">Total Funcionários</h6>
+                        <h4 class="mb-0">{{ total_funcionarios|default:0 }}</h4>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabela -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Referência</th>
+                        <th>Período</th>
+                        <th class="text-end">Funcionários</th>
+                        <th class="text-end">Total Bruto</th>
+                        <th class="text-end">Descontos</th>
+                        <th class="text-end">Total Líquido</th>
+                        <th class="text-center">Estado</th>
+                        <th width="150">Acções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for folha in folhas %}
+                    <tr>
+                        <td>
+                            <strong>{{ folha.referencia }}</strong>
+                        </td>
+                        <td>
+                            <i class="bi bi-calendar3 me-1"></i>
+                            {{ folha.get_mes_display }} / {{ folha.ano }}
+                        </td>
+                        <td class="text-end">{{ folha.total_funcionarios }}</td>
+                        <td class="text-end">
+                            <strong>{{ folha.total_bruto|floatformat:2 }}</strong> Kz
+                        </td>
+                        <td class="text-end text-danger">
+                            {{ folha.total_descontos|floatformat:2|default:"0.00" }} Kz
+                        </td>
+                        <td class="text-end text-success">
+                            <strong>{{ folha.total_liquido|floatformat:2 }}</strong> Kz
+                        </td>
+                        <td class="text-center">
+                            {% if folha.status == 'rascunho' %}
+                            <span class="badge bg-secondary">Rascunho</span>
+                            {% elif folha.status == 'calculada' %}
+                            <span class="badge bg-warning">Calculada</span>
+                            {% elif folha.status == 'aprovada' %}
+                            <span class="badge bg-info">Aprovada</span>
+                            {% elif folha.status == 'paga' %}
+                            <span class="badge bg-success">Paga</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ folha.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'rh:folha_detail' folha.pk %}" class="btn btn-outline-info" title="Ver detalhes">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if folha.status == 'rascunho' %}
+                                <a href="{% url 'rh:folha_calcular' folha.pk %}" class="btn btn-outline-warning" title="Calcular">
+                                    <i class="bi bi-calculator"></i>
+                                </a>
+                                {% elif folha.status == 'calculada' %}
+                                <a href="{% url 'rh:folha_aprovar' folha.pk %}" class="btn btn-outline-success" title="Aprovar">
+                                    <i class="bi bi-check-lg"></i>
+                                </a>
+                                {% elif folha.status == 'aprovada' %}
+                                <a href="{% url 'rh:folha_pagar' folha.pk %}" class="btn btn-outline-primary" title="Processar Pagamento">
+                                    <i class="bi bi-cash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <div class="text-muted">
+                                <i class="bi bi-journal-x display-4"></i>
+                                <p class="mt-3">Nenhuma folha de pagamento encontrada</p>
+                                <a href="{% url 'rh:folha_create' %}" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-plus-lg me-1"></i> Gerar Nova Folha
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if folhas.has_other_pages %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if folhas.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ folhas.previous_page_number }}">Anterior</a>
+                </li>
+                {% endif %}
+                
+                {% for num in folhas.paginator.page_range %}
+                {% if folhas.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > folhas.number|add:'-3' and num < folhas.number|add:'3' %}
+                <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if folhas.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ folhas.next_page_number }}">Próximo</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Info IRT Angola -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Tabela IRT Angola 2024</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Escalão</th>
+                        <th>Rendimento Mensal (Kz)</th>
+                        <th>Taxa</th>
+                        <th>Parcela a Abater (Kz)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>1</td><td>Até 70.000</td><td>Isento</td><td>-</td></tr>
+                    <tr><td>2</td><td>70.001 - 100.000</td><td>10%</td><td>7.000</td></tr>
+                    <tr><td>3</td><td>100.001 - 150.000</td><td>13%</td><td>10.000</td></tr>
+                    <tr><td>4</td><td>150.001 - 200.000</td><td>16%</td><td>14.500</td></tr>
+                    <tr><td>5</td><td>200.001 - 300.000</td><td>18%</td><td>18.500</td></tr>
+                    <tr><td>6</td><td>300.001 - 500.000</td><td>19%</td><td>21.500</td></tr>
+                    <tr><td>7</td><td>500.001 - 1.000.000</td><td>20%</td><td>26.500</td></tr>
+                    <tr><td>8</td><td>1.000.001 - 1.500.000</td><td>21%</td><td>36.500</td></tr>
+                    <tr><td>9</td><td>1.500.001 - 2.000.000</td><td>22%</td><td>51.500</td></tr>
+                    <tr><td>10</td><td>Acima de 2.000.000</td><td>25%</td><td>111.500</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <small class="text-muted">
+            <strong>INSS:</strong> 3% trabalhador + 8% entidade patronal | 
+            <strong>Salário Mínimo Nacional:</strong> 32.181 Kz
+        </small>
+    </div>
+</div>
+{% endblock %}

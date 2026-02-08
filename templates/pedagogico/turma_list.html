@@ -1,0 +1,177 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Turmas - SIGESC{% endblock %}
+{% block page_title %}Gestão de Turmas{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="#">Pedagógico</a></li>
+<li class="breadcrumb-item active">Turmas</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.total|default:0 }}</h3>
+                        <small class="text-muted">Total Turmas</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-success-subtle text-success">
+                        <i class="bi bi-sun"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.manha|default:0 }}</h3>
+                        <small class="text-muted">Turno Manhã</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-warning-subtle text-warning">
+                        <i class="bi bi-cloud-sun"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.tarde|default:0 }}</h3>
+                        <small class="text-muted">Turno Tarde</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-info-subtle text-info">
+                        <i class="bi bi-person-badge"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.total_alunos|default:0 }}</h3>
+                        <small class="text-muted">Total Alunos</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="card-title mb-0">Lista de Turmas</h5>
+        </div>
+        <div class="d-flex gap-2">
+            <select class="form-select form-select-sm" id="filtroClasse" style="width: auto;">
+                <option value="">Todas as Classes</option>
+                {% for classe in classes %}
+                <option value="{{ classe.id }}">{{ classe.nome }}</option>
+                {% endfor %}
+            </select>
+            <a href="{% url 'pedagogico:turma_create' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>Nova Turma
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for turma in turmas %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 border-start border-4 {% if turma.turno == 'manha' %}border-success{% elif turma.turno == 'tarde' %}border-warning{% else %}border-info{% endif %}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h5 class="card-title mb-1">{{ turma.nome }}</h5>
+                                <p class="text-muted mb-0">{{ turma.classe.nome }}</p>
+                            </div>
+                            <span class="badge {% if turma.turno == 'manha' %}bg-success{% elif turma.turno == 'tarde' %}bg-warning{% else %}bg-info{% endif %}">
+                                {{ turma.get_turno_display }}
+                            </span>
+                        </div>
+                        
+                        <div class="row text-center mb-3">
+                            <div class="col-4">
+                                <h4 class="mb-0">{{ turma.total_alunos|default:0 }}</h4>
+                                <small class="text-muted">Alunos</small>
+                            </div>
+                            <div class="col-4">
+                                <h4 class="mb-0">{{ turma.capacidade }}</h4>
+                                <small class="text-muted">Capacidade</small>
+                            </div>
+                            <div class="col-4">
+                                <h4 class="mb-0 {% if turma.vagas <= 0 %}text-danger{% elif turma.vagas <= 5 %}text-warning{% else %}text-success{% endif %}">
+                                    {{ turma.vagas|default:0 }}
+                                </h4>
+                                <small class="text-muted">Vagas</small>
+                            </div>
+                        </div>
+                        
+                        <div class="progress mb-3" style="height: 8px;">
+                            {% widthratio turma.total_alunos turma.capacidade 100 as ocupacao %}
+                            <div class="progress-bar {% if ocupacao >= 90 %}bg-danger{% elif ocupacao >= 70 %}bg-warning{% else %}bg-success{% endif %}" 
+                                 style="width: {{ ocupacao }}%"></div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted d-block"><i class="bi bi-person-badge me-1"></i>Director: {{ turma.director_turma.nome|default:'Não atribuído' }}</small>
+                            <small class="text-muted d-block"><i class="bi bi-door-open me-1"></i>Sala: {{ turma.sala|default:'Não definida' }}</small>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'pedagogico:turma_detail' turma.pk %}" class="btn btn-outline-info btn-sm flex-fill">
+                                <i class="bi bi-eye me-1"></i>Ver
+                            </a>
+                            <a href="{% url 'pedagogico:turma_update' turma.pk %}" class="btn btn-outline-primary btn-sm flex-fill">
+                                <i class="bi bi-pencil me-1"></i>Editar
+                            </a>
+                            <a href="{% url 'pedagogico:turma_alunos' turma.pk %}" class="btn btn-outline-success btn-sm flex-fill">
+                                <i class="bi bi-people me-1"></i>Alunos
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-people display-4 text-muted"></i>
+                <p class="text-muted mt-2">Nenhuma turma encontrada</p>
+                <a href="{% url 'pedagogico:turma_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Criar Primeira Turma
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$('#filtroClasse').change(function() {
+    var classeId = $(this).val();
+    if (classeId) {
+        window.location.href = '?classe=' + classeId;
+    } else {
+        window.location.href = '{% url "pedagogico:turma_list" %}';
+    }
+});
+</script>
+{% endblock %}

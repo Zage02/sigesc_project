@@ -1,0 +1,283 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Pagamentos - SIGESC{% endblock %}
+{% block page_title %}Registo de Pagamentos{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="#">Financeiro</a></li>
+<li class="breadcrumb-item active">Pagamentos</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stats-card border-start border-4 border-success">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-success-subtle text-success">
+                        <i class="bi bi-cash-coin"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.total_hoje|floatformat:0|default:0 }} Kz</h3>
+                        <small class="text-muted">Receita Hoje</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-calendar-week"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.total_semana|floatformat:0|default:0 }} Kz</h3>
+                        <small class="text-muted">Esta Semana</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card border-start border-4 border-info">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-info-subtle text-info">
+                        <i class="bi bi-calendar-month"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.total_mes|floatformat:0|default:0 }} Kz</h3>
+                        <small class="text-muted">Este Mês</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stats-icon bg-warning-subtle text-warning">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h3 class="mb-0">{{ stats.count_hoje|default:0 }}</h3>
+                        <small class="text-muted">Pagamentos Hoje</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-2">
+                <input type="text" class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Nº recibo ou aluno...">
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control datepicker" name="data_inicio" value="{{ request.GET.data_inicio }}" placeholder="Data início">
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control datepicker" name="data_fim" value="{{ request.GET.data_fim }}" placeholder="Data fim">
+            </div>
+            <div class="col-md-2">
+                <select name="tipo" class="form-select">
+                    <option value="">Todos os Tipos</option>
+                    <option value="propina">Propina</option>
+                    <option value="matricula">Taxa Matrícula</option>
+                    <option value="taxa">Taxa Extra</option>
+                    <option value="multa">Multa</option>
+                    <option value="outro">Outro</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="forma_pagamento" class="form-select">
+                    <option value="">Todas Formas</option>
+                    <option value="dinheiro">Dinheiro</option>
+                    <option value="transferencia">Transferência</option>
+                    <option value="multicaixa">Multicaixa</option>
+                    <option value="cheque">Cheque</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">Lista de Pagamentos</h5>
+        <div class="btn-group">
+            <a href="{% url 'financeiro:pagamento_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Novo Pagamento
+            </a>
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="bi bi-download me-1"></i>Exportar
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="?{{ request.GET.urlencode }}&export=xlsx"><i class="bi bi-file-excel me-2"></i>Excel</a></li>
+                <li><a class="dropdown-item" href="?{{ request.GET.urlencode }}&export=pdf"><i class="bi bi-file-pdf me-2"></i>Relatório PDF</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="pagamentosTable">
+                <thead>
+                    <tr>
+                        <th>Nº Recibo</th>
+                        <th>Data/Hora</th>
+                        <th>Aluno</th>
+                        <th>Tipo</th>
+                        <th>Descrição</th>
+                        <th class="text-end">Valor</th>
+                        <th>Forma Pgto</th>
+                        <th>Operador</th>
+                        <th>Acções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pagamento in pagamentos %}
+                    <tr>
+                        <td><strong>{{ pagamento.numero_recibo }}</strong></td>
+                        <td>
+                            {{ pagamento.data_pagamento|date:"d/m/Y" }}
+                            <br><small class="text-muted">{{ pagamento.data_pagamento|time:"H:i" }}</small>
+                        </td>
+                        <td>
+                            {% if pagamento.aluno %}
+                            <div class="d-flex align-items-center">
+                                {% if pagamento.aluno.foto %}
+                                <img src="{{ pagamento.aluno.foto.url }}" class="avatar-sm me-2" alt="{{ pagamento.aluno.nome }}">
+                                {% else %}
+                                <div class="avatar-sm bg-secondary me-2">
+                                    <span class="text-white">{{ pagamento.aluno.nome|slice:":1" }}</span>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div>{{ pagamento.aluno.nome|truncatechars:25 }}</div>
+                                    <small class="text-muted">{{ pagamento.aluno.numero_processo }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if pagamento.tipo == 'propina' %}
+                            <span class="badge bg-primary">Propina</span>
+                            {% elif pagamento.tipo == 'matricula' %}
+                            <span class="badge bg-info">Matrícula</span>
+                            {% elif pagamento.tipo == 'taxa' %}
+                            <span class="badge bg-warning">Taxa</span>
+                            {% elif pagamento.tipo == 'multa' %}
+                            <span class="badge bg-danger">Multa</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Outro</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ pagamento.descricao|truncatechars:30 }}</td>
+                        <td class="text-end"><strong>{{ pagamento.valor|floatformat:2 }} Kz</strong></td>
+                        <td>
+                            {% if pagamento.forma_pagamento == 'dinheiro' %}
+                            <i class="bi bi-cash text-success me-1"></i>Dinheiro
+                            {% elif pagamento.forma_pagamento == 'transferencia' %}
+                            <i class="bi bi-bank text-primary me-1"></i>Transferência
+                            {% elif pagamento.forma_pagamento == 'multicaixa' %}
+                            <i class="bi bi-credit-card text-info me-1"></i>Multicaixa
+                            {% elif pagamento.forma_pagamento == 'cheque' %}
+                            <i class="bi bi-file-text text-warning me-1"></i>Cheque
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>{{ pagamento.operador.get_full_name|default:pagamento.operador.username }}</small>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'financeiro:pagamento_detail' pagamento.pk %}" class="btn btn-outline-info" title="Ver">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'financeiro:recibo_pdf' pagamento.pk %}" class="btn btn-outline-secondary" title="Imprimir Recibo" target="_blank">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                                {% if pagamento.pode_cancelar %}
+                                <button type="button" class="btn btn-outline-danger" title="Cancelar" 
+                                        data-bs-toggle="modal" data-bs-target="#cancelarModal"
+                                        data-id="{{ pagamento.pk }}" data-recibo="{{ pagamento.numero_recibo }}">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="bi bi-receipt display-4 text-muted"></i>
+                            <p class="text-muted mt-2">Nenhum pagamento encontrado</p>
+                            <a href="{% url 'financeiro:pagamento_create' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1"></i>Registar Primeiro Pagamento
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'components/pagination.html' with page_obj=pagamentos %}
+    </div>
+</div>
+
+<!-- Modal Cancelar Pagamento -->
+<div class="modal fade" id="cancelarModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cancelar Pagamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="cancelarForm" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Tem certeza que deseja cancelar o recibo <strong id="cancelarRecibo"></strong>?
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Motivo do Cancelamento <span class="text-danger">*</span></label>
+                        <textarea name="motivo" class="form-control" rows="3" required placeholder="Descreva o motivo do cancelamento..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Voltar</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-x-circle me-1"></i>Confirmar Cancelamento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('cancelarModal').addEventListener('show.bs.modal', function (event) {
+    var button = event.relatedTarget;
+    var id = button.getAttribute('data-id');
+    var recibo = button.getAttribute('data-recibo');
+    document.getElementById('cancelarRecibo').textContent = recibo;
+    document.getElementById('cancelarForm').action = "{% url 'financeiro:pagamento_list' %}" + id + "/cancelar/";
+});
+</script>
+{% endblock %}

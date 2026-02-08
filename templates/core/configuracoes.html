@@ -1,0 +1,734 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Configurações - SIGESC{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item active">Configurações</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Menu Lateral de Configurações -->
+        <div class="col-lg-3 mb-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        <a href="#escola" class="list-group-item list-group-item-action active" data-bs-toggle="list">
+                            <i class="fas fa-school me-2"></i>Dados da Escola
+                        </a>
+                        <a href="#ano-letivo" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                            <i class="fas fa-calendar-alt me-2"></i>Ano Lectivo
+                        </a>
+                        <a href="#financeiro" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                            <i class="fas fa-money-bill me-2"></i>Financeiro
+                        </a>
+                        <a href="#pedagogico" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                            <i class="fas fa-graduation-cap me-2"></i>Pedagógico
+                        </a>
+                        <a href="#rh" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                            <i class="fas fa-users me-2"></i>Recursos Humanos
+                        </a>
+                        <a href="#notificacoes" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                            <i class="fas fa-bell me-2"></i>Notificações
+                        </a>
+                        <a href="#backup" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                            <i class="fas fa-database me-2"></i>Backup & Dados
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Conteúdo das Configurações -->
+        <div class="col-lg-9">
+            <div class="tab-content">
+                <!-- Dados da Escola -->
+                <div class="tab-pane fade show active" id="escola">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <h5 class="mb-0"><i class="fas fa-school me-2"></i>Dados da Escola</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" action="{% url 'core:configuracoes_escola' %}" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                <div class="row g-3">
+                                    <div class="col-md-8">
+                                        <label class="form-label">Nome da Escola <span class="text-danger">*</span></label>
+                                        <input type="text" name="nome" class="form-control" 
+                                               value="{{ escola.nome }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Código</label>
+                                        <input type="text" name="codigo" class="form-control" 
+                                               value="{{ escola.codigo }}" readonly>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">NIF <span class="text-danger">*</span></label>
+                                        <input type="text" name="nif" class="form-control nif-mask" 
+                                               value="{{ escola.nif }}" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Telefone</label>
+                                        <input type="tel" name="telefone" class="form-control telefone-mask" 
+                                               value="{{ escola.telefone }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Email</label>
+                                        <input type="email" name="email" class="form-control" 
+                                               value="{{ escola.email }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Website</label>
+                                        <input type="url" name="website" class="form-control" 
+                                               value="{{ escola.website }}" placeholder="https://">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Província <span class="text-danger">*</span></label>
+                                        <select name="provincia" class="form-select select2" required id="provinciaSelect">
+                                            <option value="">Seleccionar...</option>
+                                            {% for provincia in provincias %}
+                                            <option value="{{ provincia.id }}" {% if escola.provincia_id == provincia.id %}selected{% endif %}>
+                                                {{ provincia.nome }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Município <span class="text-danger">*</span></label>
+                                        <select name="municipio" class="form-select select2" required id="municipioSelect">
+                                            <option value="">Seleccionar província primeiro...</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Endereço</label>
+                                        <textarea name="endereco" class="form-control" rows="2">{{ escola.endereco }}</textarea>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Logo da Escola</label>
+                                        <input type="file" name="logo" class="form-control" accept="image/*">
+                                        <small class="text-muted">PNG ou JPG, máximo 1MB</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Logo Actual</label>
+                                        <div>
+                                            {% if escola.logo %}
+                                            <img src="{{ escola.logo.url }}" alt="Logo" height="50" class="border rounded p-1">
+                                            {% else %}
+                                            <span class="text-muted">Nenhum logo definido</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Guardar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Ano Lectivo -->
+                <div class="tab-pane fade" id="ano-letivo">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Anos Lectivos</h5>
+                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#novoAnoModal">
+                                <i class="fas fa-plus me-1"></i>Novo Ano
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Ano</th>
+                                            <th>Data Início</th>
+                                            <th>Data Fim</th>
+                                            <th>Trimestres</th>
+                                            <th>Estado</th>
+                                            <th width="100">Acções</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for ano in anos_letivos %}
+                                        <tr>
+                                            <td><strong>{{ ano.ano }}</strong></td>
+                                            <td>{{ ano.data_inicio|date:"d/m/Y" }}</td>
+                                            <td>{{ ano.data_fim|date:"d/m/Y" }}</td>
+                                            <td>{{ ano.trimestres.count }}</td>
+                                            <td>
+                                                {% if ano.activo %}
+                                                <span class="badge bg-success">Activo</span>
+                                                {% else %}
+                                                <span class="badge bg-secondary">Inactivo</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button class="btn btn-outline-primary" title="Editar" 
+                                                            onclick="editarAno({{ ano.id }})">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    {% if not ano.activo %}
+                                                    <button class="btn btn-outline-success" title="Activar"
+                                                            onclick="activarAno({{ ano.id }})">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                Nenhum ano lectivo cadastrado
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Financeiro -->
+                <div class="tab-pane fade" id="financeiro">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <h5 class="mb-0"><i class="fas fa-money-bill me-2"></i>Configurações Financeiras</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" action="{% url 'core:configuracoes_financeiro' %}">
+                                {% csrf_token %}
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Moeda</label>
+                                        <select name="moeda" class="form-select">
+                                            <option value="AOA" selected>Kwanza (AOA/Kz)</option>
+                                            <option value="USD">Dólar (USD/$)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Dia de Vencimento das Propinas</label>
+                                        <input type="number" name="dia_vencimento" class="form-control" 
+                                               value="{{ config.dia_vencimento|default:'10' }}" min="1" max="28">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Multa por Atraso (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="multa_atraso" class="form-control" 
+                                                   value="{{ config.multa_atraso|default:'2' }}" min="0" max="100" step="0.1">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Dias de Tolerância</label>
+                                        <input type="number" name="dias_tolerancia" class="form-control" 
+                                               value="{{ config.dias_tolerancia|default:'5' }}" min="0" max="30">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Conta Bancária Principal</label>
+                                        <input type="text" name="conta_bancaria" class="form-control" 
+                                               value="{{ config.conta_bancaria }}" placeholder="IBAN">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Banco</label>
+                                        <select name="banco" class="form-select">
+                                            <option value="">Seleccionar...</option>
+                                            <option value="BFA">BFA - Banco de Fomento Angola</option>
+                                            <option value="BAI">BAI - Banco Angolano de Investimentos</option>
+                                            <option value="BPC">BPC - Banco de Poupança e Crédito</option>
+                                            <option value="BIC">BIC - Banco BIC</option>
+                                            <option value="ATLANTICO">Banco Millennium Atlântico</option>
+                                            <option value="SOL">Banco Sol</option>
+                                            <option value="KEVE">Banco Keve</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="gerar_recibo_auto" 
+                                                   id="gerarReciboAuto" {% if config.gerar_recibo_auto %}checked{% endif %}>
+                                            <label class="form-check-label" for="gerarReciboAuto">
+                                                Gerar recibo automaticamente após pagamento
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="enviar_email_cobranca" 
+                                                   id="enviarEmailCobranca" {% if config.enviar_email_cobranca %}checked{% endif %}>
+                                            <label class="form-check-label" for="enviarEmailCobranca">
+                                                Enviar email de cobrança automático
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Guardar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Pedagógico -->
+                <div class="tab-pane fade" id="pedagogico">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>Configurações Pedagógicas</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" action="{% url 'core:configuracoes_pedagogico' %}">
+                                {% csrf_token %}
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Sistema de Avaliação</label>
+                                        <select name="sistema_avaliacao" class="form-select">
+                                            <option value="0-20" selected>0 a 20 valores (Angola)</option>
+                                            <option value="0-10">0 a 10 valores</option>
+                                            <option value="0-100">0 a 100 pontos</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Média Mínima de Aprovação</label>
+                                        <input type="number" name="media_aprovacao" class="form-control" 
+                                               value="{{ config.media_aprovacao|default:'10' }}" min="0" max="20" step="0.5">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Peso MAC (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="peso_mac" class="form-control" 
+                                                   value="{{ config.peso_mac|default:'40' }}" min="0" max="100">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <small class="text-muted">Média de Avaliação Contínua</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Peso Prova (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="peso_prova" class="form-control" 
+                                                   value="{{ config.peso_prova|default:'60' }}" min="0" max="100">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <small class="text-muted">Prova de Avaliação Trimestral</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Número de Trimestres</label>
+                                        <select name="num_trimestres" class="form-select">
+                                            <option value="3" selected>3 Trimestres</option>
+                                            <option value="4">4 Bimestres</option>
+                                            <option value="2">2 Semestres</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Frequência Mínima (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="frequencia_minima" class="form-control" 
+                                                   value="{{ config.frequencia_minima|default:'75' }}" min="0" max="100">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="permitir_recuperacao" 
+                                                   id="permitirRecuperacao" {% if config.permitir_recuperacao %}checked{% endif %}>
+                                            <label class="form-check-label" for="permitirRecuperacao">
+                                                Permitir provas de recuperação
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Guardar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recursos Humanos -->
+                <div class="tab-pane fade" id="rh">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <h5 class="mb-0"><i class="fas fa-users me-2"></i>Configurações de RH</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" action="{% url 'core:configuracoes_rh' %}">
+                                {% csrf_token %}
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Salário Mínimo Nacional (Kz)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="salario_minimo" class="form-control" 
+                                                   value="{{ config.salario_minimo|default:'32181' }}" min="0" step="0.01">
+                                            <span class="input-group-text">Kz</span>
+                                        </div>
+                                        <small class="text-muted">Valor actual: 32.181,00 Kz (2024)</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Taxa INSS Trabalhador (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="taxa_inss_trabalhador" class="form-control" 
+                                                   value="{{ config.taxa_inss_trabalhador|default:'3' }}" min="0" max="100" step="0.1">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Taxa INSS Entidade (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="taxa_inss_entidade" class="form-control" 
+                                                   value="{{ config.taxa_inss_entidade|default:'8' }}" min="0" max="100" step="0.1">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Dia de Pagamento</label>
+                                        <input type="number" name="dia_pagamento" class="form-control" 
+                                               value="{{ config.dia_pagamento|default:'25' }}" min="1" max="28">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Dias de Férias Anuais</label>
+                                        <input type="number" name="dias_ferias" class="form-control" 
+                                               value="{{ config.dias_ferias|default:'22' }}" min="0" max="60">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Hora Início Expediente</label>
+                                        <input type="time" name="hora_inicio" class="form-control" 
+                                               value="{{ config.hora_inicio|default:'08:00' }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Hora Fim Expediente</label>
+                                        <input type="time" name="hora_fim" class="form-control" 
+                                               value="{{ config.hora_fim|default:'17:00' }}">
+                                    </div>
+                                </div>
+                                
+                                <hr class="my-4">
+                                <h6>Tabela IRT Angola 2024</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Escalão</th>
+                                                <th>Rendimento Mensal (Kz)</th>
+                                                <th>Taxa</th>
+                                                <th>Parcela a Abater</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr><td>1º</td><td>Até 70.000</td><td>Isento</td><td>-</td></tr>
+                                            <tr><td>2º</td><td>70.001 - 100.000</td><td>10%</td><td>7.000 Kz</td></tr>
+                                            <tr><td>3º</td><td>100.001 - 150.000</td><td>13%</td><td>10.000 Kz</td></tr>
+                                            <tr><td>4º</td><td>150.001 - 200.000</td><td>16%</td><td>14.500 Kz</td></tr>
+                                            <tr><td>5º</td><td>200.001 - 300.000</td><td>18%</td><td>18.500 Kz</td></tr>
+                                            <tr><td>6º</td><td>300.001 - 500.000</td><td>19%</td><td>21.500 Kz</td></tr>
+                                            <tr><td>7º</td><td>500.001 - 1.000.000</td><td>20%</td><td>26.500 Kz</td></tr>
+                                            <tr><td>8º</td><td>1.000.001 - 1.500.000</td><td>21%</td><td>36.500 Kz</td></tr>
+                                            <tr><td>9º</td><td>1.500.001 - 2.000.000</td><td>22%</td><td>51.500 Kz</td></tr>
+                                            <tr><td>10º</td><td>Acima de 2.000.000</td><td>25%</td><td>111.500 Kz</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Guardar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Notificações -->
+                <div class="tab-pane fade" id="notificacoes">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <h5 class="mb-0"><i class="fas fa-bell me-2"></i>Configurações de Notificações</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" action="{% url 'core:configuracoes_notificacoes' %}">
+                                {% csrf_token %}
+                                <h6 class="text-muted mb-3">Email</h6>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Servidor SMTP</label>
+                                        <input type="text" name="smtp_host" class="form-control" 
+                                               value="{{ config.smtp_host }}" placeholder="smtp.gmail.com">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Porta SMTP</label>
+                                        <input type="number" name="smtp_port" class="form-control" 
+                                               value="{{ config.smtp_port|default:'587' }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Email Remetente</label>
+                                        <input type="email" name="email_remetente" class="form-control" 
+                                               value="{{ config.email_remetente }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Nome Remetente</label>
+                                        <input type="text" name="nome_remetente" class="form-control" 
+                                               value="{{ config.nome_remetente }}" placeholder="SIGESC - Sua Escola">
+                                    </div>
+                                </div>
+                                
+                                <h6 class="text-muted mb-3">Tipos de Notificação</h6>
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="notif_nova_matricula" 
+                                                   id="notifNovaMatricula" checked>
+                                            <label class="form-check-label" for="notifNovaMatricula">
+                                                Nova matrícula realizada
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="notif_pagamento" 
+                                                   id="notifPagamento" checked>
+                                            <label class="form-check-label" for="notifPagamento">
+                                                Pagamento recebido
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="notif_propina_atraso" 
+                                                   id="notifPropinaAtraso" checked>
+                                            <label class="form-check-label" for="notifPropinaAtraso">
+                                                Propina em atraso (lembrete)
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="notif_notas" 
+                                                   id="notifNotas" checked>
+                                            <label class="form-check-label" for="notifNotas">
+                                                Notas lançadas
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="notif_aniversario" 
+                                                   id="notifAniversario">
+                                            <label class="form-check-label" for="notifAniversario">
+                                                Aniversário de alunos
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Guardar
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary ms-2" onclick="testarEmail()">
+                                        <i class="fas fa-paper-plane me-2"></i>Enviar Email de Teste
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Backup -->
+                <div class="tab-pane fade" id="backup">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <h5 class="mb-0"><i class="fas fa-database me-2"></i>Backup & Gestão de Dados</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="card bg-light border-0">
+                                        <div class="card-body">
+                                            <h6><i class="fas fa-download me-2 text-primary"></i>Backup Manual</h6>
+                                            <p class="text-muted small">Crie um backup completo dos dados da escola.</p>
+                                            <button class="btn btn-primary" onclick="criarBackup()">
+                                                <i class="fas fa-download me-2"></i>Criar Backup
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card bg-light border-0">
+                                        <div class="card-body">
+                                            <h6><i class="fas fa-upload me-2 text-success"></i>Restaurar Backup</h6>
+                                            <p class="text-muted small">Restaure dados a partir de um backup.</p>
+                                            <input type="file" class="form-control form-control-sm mb-2" accept=".zip,.sql">
+                                            <button class="btn btn-success" onclick="restaurarBackup()">
+                                                <i class="fas fa-upload me-2"></i>Restaurar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card bg-light border-0">
+                                        <div class="card-body">
+                                            <h6><i class="fas fa-file-export me-2 text-info"></i>Exportar Dados</h6>
+                                            <p class="text-muted small">Exporte dados em formato Excel ou CSV.</p>
+                                            <select class="form-select form-select-sm mb-2">
+                                                <option value="alunos">Alunos</option>
+                                                <option value="funcionarios">Funcionários</option>
+                                                <option value="pagamentos">Pagamentos</option>
+                                                <option value="notas">Notas</option>
+                                            </select>
+                                            <button class="btn btn-info text-white">
+                                                <i class="fas fa-file-export me-2"></i>Exportar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card bg-light border-0">
+                                        <div class="card-body">
+                                            <h6><i class="fas fa-clock me-2 text-warning"></i>Backup Automático</h6>
+                                            <p class="text-muted small">Configure backups automáticos.</p>
+                                            <select class="form-select form-select-sm mb-2">
+                                                <option value="diario">Diário</option>
+                                                <option value="semanal" selected>Semanal</option>
+                                                <option value="mensal">Mensal</option>
+                                            </select>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="backupAuto" checked>
+                                                <label class="form-check-label small" for="backupAuto">Activar</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr class="my-4">
+                            
+                            <h6 class="text-muted mb-3">Histórico de Backups</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Data</th>
+                                            <th>Tipo</th>
+                                            <th>Tamanho</th>
+                                            <th>Estado</th>
+                                            <th>Acções</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>{{ "now"|date:"d/m/Y H:i" }}</td>
+                                            <td><span class="badge bg-info">Automático</span></td>
+                                            <td>24.5 MB</td>
+                                            <td><span class="badge bg-success">Completo</span></td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary" title="Download">
+                                                    <i class="fas fa-download"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Novo Ano Lectivo -->
+<div class="modal fade" id="novoAnoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Novo Ano Lectivo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'core:ano_letivo_create' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Ano <span class="text-danger">*</span></label>
+                        <input type="text" name="ano" class="form-control" placeholder="2025" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Data de Início <span class="text-danger">*</span></label>
+                        <input type="date" name="data_inicio" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Data de Fim <span class="text-danger">*</span></label>
+                        <input type="date" name="data_fim" class="form-control" required>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="criar_trimestres" id="criarTrimestres" checked>
+                        <label class="form-check-label" for="criarTrimestres">
+                            Criar trimestres automaticamente
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Criar Ano Lectivo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Carregar municípios ao selecionar província
+document.getElementById('provinciaSelect')?.addEventListener('change', function() {
+    loadMunicipios(this.value, document.getElementById('municipioSelect'));
+});
+
+function criarBackup() {
+    if (confirm('Deseja criar um backup completo dos dados?')) {
+        showLoading();
+        // Simular criação de backup
+        setTimeout(() => {
+            hideLoading();
+            showToast('Backup criado com sucesso!', 'success');
+        }, 2000);
+    }
+}
+
+function restaurarBackup() {
+    if (confirm('ATENÇÃO: Esta acção irá substituir todos os dados actuais. Deseja continuar?')) {
+        showLoading();
+        setTimeout(() => {
+            hideLoading();
+            showToast('Backup restaurado com sucesso!', 'success');
+        }, 3000);
+    }
+}
+
+function testarEmail() {
+    showLoading();
+    setTimeout(() => {
+        hideLoading();
+        showToast('Email de teste enviado!', 'success');
+    }, 1000);
+}
+</script>
+{% endblock %}

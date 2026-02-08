@@ -1,0 +1,389 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Lançamento de Notas - SIGESC{% endblock %}
+{% block page_title %}Lançamento de Notas{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="#">Pedagógico</a></li>
+<li class="breadcrumb-item active">Lançamento de Notas</li>
+{% endblock %}
+
+{% block content %}
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3" id="filtrosForm">
+            <div class="col-md-2">
+                <label class="form-label">Ano Letivo</label>
+                <select name="ano_letivo" class="form-select" required>
+                    {% for ano in anos_letivos %}
+                    <option value="{{ ano.id }}" {% if ano.activo %}selected{% endif %}>{{ ano.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Trimestre</label>
+                <select name="trimestre" class="form-select" required>
+                    {% for trimestre in trimestres %}
+                    <option value="{{ trimestre.id }}" {% if trimestre.activo %}selected{% endif %}>{{ trimestre.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Classe</label>
+                <select name="classe" id="filtroClasse" class="form-select" required>
+                    <option value="">Seleccione...</option>
+                    {% for classe in classes %}
+                    <option value="{{ classe.id }}" {% if request.GET.classe == classe.id|stringformat:"i" %}selected{% endif %}>{{ classe.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Turma</label>
+                <select name="turma" id="filtroTurma" class="form-select" required>
+                    <option value="">Seleccione classe...</option>
+                    {% if turma_selecionada %}
+                    <option value="{{ turma_selecionada.id }}" selected>{{ turma_selecionada.nome }}</option>
+                    {% endif %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Disciplina</label>
+                <select name="disciplina" id="filtroDisciplina" class="form-select" required>
+                    <option value="">Seleccione turma...</option>
+                    {% if disciplina_selecionada %}
+                    <option value="{{ disciplina_selecionada.id }}" selected>{{ disciplina_selecionada.nome }}</option>
+                    {% endif %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>Carregar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if alunos %}
+<!-- Painel de Notas -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="card-title mb-0">
+                {{ disciplina_selecionada.nome }} - {{ turma_selecionada.classe.nome }} {{ turma_selecionada.nome }}
+            </h5>
+            <small class="text-muted">{{ trimestre_selecionado.nome }} | {{ ano_letivo_selecionado.nome }}</small>
+        </div>
+        <div class="btn-group">
+            <button type="button" class="btn btn-success" id="btnSalvar">
+                <i class="bi bi-check-lg me-1"></i>Guardar Notas
+            </button>
+            <button type="button" class="btn btn-outline-secondary" id="btnCalcularMedias">
+                <i class="bi bi-calculator me-1"></i>Calcular Médias
+            </button>
+            <button type="button" class="btn btn-outline-info dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="bi bi-download me-1"></i>Exportar
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="?{{ request.GET.urlencode }}&export=pauta"><i class="bi bi-file-pdf me-2"></i>Pauta PDF</a></li>
+                <li><a class="dropdown-item" href="?{{ request.GET.urlencode }}&export=xlsx"><i class="bi bi-file-excel me-2"></i>Excel</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>Sistema de Avaliação Angola:</strong> Notas de 0 a 20 | MAC (40%) + Prova (60%) = Média Trimestral | Aprovação: ≥ 10 valores
+        </div>
+        
+        <form id="notasForm">
+            {% csrf_token %}
+            <input type="hidden" name="turma" value="{{ turma_selecionada.id }}">
+            <input type="hidden" name="disciplina" value="{{ disciplina_selecionada.id }}">
+            <input type="hidden" name="trimestre" value="{{ trimestre_selecionado.id }}">
+            
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="notasTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th rowspan="2" class="align-middle text-center" style="width: 50px;">Nº</th>
+                            <th rowspan="2" class="align-middle">Nome do Aluno</th>
+                            <th colspan="3" class="text-center bg-primary-subtle">MAC (40%)</th>
+                            <th rowspan="2" class="align-middle text-center bg-warning-subtle" style="width: 80px;">Prova<br>(60%)</th>
+                            <th rowspan="2" class="align-middle text-center bg-success-subtle" style="width: 80px;">Média<br>Trim.</th>
+                            <th rowspan="2" class="align-middle text-center" style="width: 80px;">Situação</th>
+                        </tr>
+                        <tr>
+                            <th class="text-center bg-primary-subtle" style="width: 70px;">1ª AV</th>
+                            <th class="text-center bg-primary-subtle" style="width: 70px;">2ª AV</th>
+                            <th class="text-center bg-primary-subtle" style="width: 70px;">Média</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for aluno in alunos %}
+                        <tr data-aluno="{{ aluno.id }}">
+                            <td class="text-center">{{ forloop.counter }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if aluno.foto %}
+                                    <img src="{{ aluno.foto.url }}" class="avatar-sm me-2" alt="{{ aluno.nome }}">
+                                    {% else %}
+                                    <div class="avatar-sm bg-secondary me-2">
+                                        <span class="text-white">{{ aluno.nome|slice:":1" }}</span>
+                                    </div>
+                                    {% endif %}
+                                    <div>
+                                        <div>{{ aluno.nome }}</div>
+                                        <small class="text-muted">{{ aluno.numero_processo }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <input type="number" name="av1_{{ aluno.id }}" class="form-control form-control-sm nota-input av1" 
+                                       min="0" max="20" step="0.1" value="{{ aluno.notas.av1|default:'' }}"
+                                       placeholder="0-20">
+                            </td>
+                            <td>
+                                <input type="number" name="av2_{{ aluno.id }}" class="form-control form-control-sm nota-input av2" 
+                                       min="0" max="20" step="0.1" value="{{ aluno.notas.av2|default:'' }}"
+                                       placeholder="0-20">
+                            </td>
+                            <td class="text-center mac-media">
+                                <strong>{{ aluno.notas.mac|default:'-' }}</strong>
+                            </td>
+                            <td>
+                                <input type="number" name="prova_{{ aluno.id }}" class="form-control form-control-sm nota-input prova" 
+                                       min="0" max="20" step="0.1" value="{{ aluno.notas.prova|default:'' }}"
+                                       placeholder="0-20">
+                            </td>
+                            <td class="text-center media-trimestral">
+                                <strong>{{ aluno.notas.media_trimestral|default:'-' }}</strong>
+                            </td>
+                            <td class="text-center situacao">
+                                {% if aluno.notas.media_trimestral %}
+                                    {% if aluno.notas.media_trimestral >= 10 %}
+                                    <span class="badge bg-success">Aprovado</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Reprovado</span>
+                                    {% endif %}
+                                {% else %}
+                                <span class="badge bg-secondary">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+        
+        <!-- Legenda -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card bg-light">
+                    <div class="card-body py-2">
+                        <small><strong>Legenda:</strong></small>
+                        <ul class="list-unstyled mb-0 small">
+                            <li><span class="badge bg-success">Aprovado</span> Média ≥ 10 valores</li>
+                            <li><span class="badge bg-danger">Reprovado</span> Média < 10 valores</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card bg-light">
+                    <div class="card-body py-2">
+                        <small><strong>Fórmulas:</strong></small>
+                        <ul class="list-unstyled mb-0 small">
+                            <li>MAC = (1ª AV + 2ª AV) / 2</li>
+                            <li>Média Trimestral = MAC × 0.4 + Prova × 0.6</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Estatísticas -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h2 class="text-primary" id="statTotal">{{ alunos|length }}</h2>
+                <small class="text-muted">Total Alunos</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h2 class="text-success" id="statAprovados">0</h2>
+                <small class="text-muted">Aprovados</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h2 class="text-danger" id="statReprovados">0</h2>
+                <small class="text-muted">Reprovados</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h2 class="text-info" id="statMedia">-</h2>
+                <small class="text-muted">Média da Turma</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-journal-text display-4 text-muted"></i>
+        <h5 class="mt-3">Seleccione os Filtros</h5>
+        <p class="text-muted">Escolha o ano letivo, trimestre, classe, turma e disciplina para lançar as notas.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Carregar turmas ao mudar classe
+    $('#filtroClasse').change(function() {
+        var classeId = $(this).val();
+        var turmaSelect = $('#filtroTurma');
+        turmaSelect.html('<option value="">Carregando...</option>');
+        
+        if (classeId) {
+            $.get('{% url "api:turma-list" %}', {classe: classeId}, function(data) {
+                turmaSelect.html('<option value="">Seleccione...</option>');
+                data.results.forEach(function(turma) {
+                    turmaSelect.append('<option value="' + turma.id + '">' + turma.nome + '</option>');
+                });
+            });
+        }
+    });
+    
+    // Carregar disciplinas ao mudar turma
+    $('#filtroTurma').change(function() {
+        var turmaId = $(this).val();
+        var disciplinaSelect = $('#filtroDisciplina');
+        disciplinaSelect.html('<option value="">Carregando...</option>');
+        
+        if (turmaId) {
+            $.get('{% url "api:disciplina-list" %}', {turma: turmaId}, function(data) {
+                disciplinaSelect.html('<option value="">Seleccione...</option>');
+                data.results.forEach(function(disciplina) {
+                    disciplinaSelect.append('<option value="' + disciplina.id + '">' + disciplina.nome + '</option>');
+                });
+            });
+        }
+    });
+    
+    // Calcular médias ao digitar notas
+    $('.nota-input').on('input', function() {
+        var row = $(this).closest('tr');
+        calcularMediasLinha(row);
+        atualizarEstatisticas();
+    });
+    
+    function calcularMediasLinha(row) {
+        var av1 = parseFloat(row.find('.av1').val()) || 0;
+        var av2 = parseFloat(row.find('.av2').val()) || 0;
+        var prova = parseFloat(row.find('.prova').val()) || 0;
+        
+        // MAC = média das avaliações
+        var mac = (av1 + av2) / 2;
+        row.find('.mac-media').html('<strong>' + mac.toFixed(1) + '</strong>');
+        
+        // Média Trimestral = MAC * 0.4 + Prova * 0.6
+        var mediaTrimestral = (mac * 0.4) + (prova * 0.6);
+        row.find('.media-trimestral').html('<strong>' + mediaTrimestral.toFixed(1) + '</strong>');
+        
+        // Situação
+        if (prova > 0) {
+            if (mediaTrimestral >= 10) {
+                row.find('.situacao').html('<span class="badge bg-success">Aprovado</span>');
+            } else {
+                row.find('.situacao').html('<span class="badge bg-danger">Reprovado</span>');
+            }
+        } else {
+            row.find('.situacao').html('<span class="badge bg-secondary">-</span>');
+        }
+    }
+    
+    function atualizarEstatisticas() {
+        var aprovados = 0;
+        var reprovados = 0;
+        var somaMedias = 0;
+        var countMedias = 0;
+        
+        $('#notasTable tbody tr').each(function() {
+            var media = parseFloat($(this).find('.media-trimestral strong').text());
+            if (!isNaN(media) && media > 0) {
+                somaMedias += media;
+                countMedias++;
+                if (media >= 10) {
+                    aprovados++;
+                } else {
+                    reprovados++;
+                }
+            }
+        });
+        
+        $('#statAprovados').text(aprovados);
+        $('#statReprovados').text(reprovados);
+        $('#statMedia').text(countMedias > 0 ? (somaMedias / countMedias).toFixed(1) : '-');
+    }
+    
+    // Salvar notas
+    $('#btnSalvar').click(function() {
+        var btn = $(this);
+        btn.prop('disabled', true).html('<i class="bi bi-hourglass-split me-1"></i>Guardando...');
+        
+        $.ajax({
+            url: '{% url "api:notas-lancar" %}',
+            method: 'POST',
+            data: $('#notasForm').serialize(),
+            success: function(response) {
+                toastr.success('Notas guardadas com sucesso!');
+                btn.prop('disabled', false).html('<i class="bi bi-check-lg me-1"></i>Guardar Notas');
+            },
+            error: function(xhr) {
+                toastr.error('Erro ao guardar notas: ' + (xhr.responseJSON?.error || 'Erro desconhecido'));
+                btn.prop('disabled', false).html('<i class="bi bi-check-lg me-1"></i>Guardar Notas');
+            }
+        });
+    });
+    
+    // Calcular médias (servidor)
+    $('#btnCalcularMedias').click(function() {
+        if (confirm('Deseja calcular as médias trimestrais para todos os alunos?')) {
+            $.post('{% url "api:notas-calcular-medias" %}', {
+                turma: $('[name="turma"]').val(),
+                disciplina: $('[name="disciplina"]').val(),
+                trimestre: $('[name="trimestre"]').val(),
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            }, function(response) {
+                toastr.success('Médias calculadas com sucesso!');
+                location.reload();
+            }).fail(function(xhr) {
+                toastr.error('Erro ao calcular médias');
+            });
+        }
+    });
+    
+    // Inicializar estatísticas
+    atualizarEstatisticas();
+});
+</script>
+{% endblock %}

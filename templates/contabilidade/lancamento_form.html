@@ -1,0 +1,383 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Editar{% else %}Novo{% endif %} Lançamento - SIGESC{% endblock %}
+
+{% block page_title %}{% if form.instance.pk %}Editar Lançamento{% else %}Novo Lançamento Contábil{% endif %}{% endblock %}
+{% block page_subtitle %}Partidas dobradas - PGCA Angola{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'core:dashboard' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'contabilidade:dashboard' %}">Contabilidade</a></li>
+<li class="breadcrumb-item"><a href="{% url 'contabilidade:lancamento_list' %}">Lançamentos</a></li>
+<li class="breadcrumb-item active">{% if form.instance.pk %}Editar{% else %}Novo{% endif %}</li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.partida-row { background-color: #f8f9fa; border-radius: 8px; padding: 15px; margin-bottom: 10px; }
+.partida-row.debito { border-left: 4px solid #0d6efd; }
+.partida-row.credito { border-left: 4px solid #198754; }
+.totais-box { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; padding: 20px; }
+.conta-info { font-size: 0.85rem; color: #6c757d; }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="post" id="lancamentoForm" class="needs-validation" novalidate>
+    {% csrf_token %}
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Dados do Lançamento -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-journal-text me-2"></i>Dados do Lançamento</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Nº Documento <span class="text-danger">*</span></label>
+                            <input type="text" name="numero_documento" class="form-control" 
+                                   value="{{ form.numero_documento.value|default:'' }}" placeholder="Auto" readonly>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Data <span class="text-danger">*</span></label>
+                            <input type="text" name="data" class="form-control datepicker" 
+                                   value="{{ form.data.value|default:'' }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Tipo Documento</label>
+                            <select name="tipo_documento" class="form-select">
+                                <option value="FAT" {% if form.tipo_documento.value == 'FAT' %}selected{% endif %}>Factura</option>
+                                <option value="REC" {% if form.tipo_documento.value == 'REC' %}selected{% endif %}>Recibo</option>
+                                <option value="NC" {% if form.tipo_documento.value == 'NC' %}selected{% endif %}>Nota Crédito</option>
+                                <option value="ND" {% if form.tipo_documento.value == 'ND' %}selected{% endif %}>Nota Débito</option>
+                                <option value="GR" {% if form.tipo_documento.value == 'GR' %}selected{% endif %}>Guia Remessa</option>
+                                <option value="DOC" {% if form.tipo_documento.value == 'DOC' %}selected{% endif %}>Documento Interno</option>
+                                <option value="OPB" {% if form.tipo_documento.value == 'OPB' %}selected{% endif %}>Op. Bancária</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Período</label>
+                            <select name="periodo" class="form-select" required>
+                                {% for periodo in periodos %}
+                                <option value="{{ periodo.id }}" {% if form.periodo.value == periodo.id %}selected{% endif %}>
+                                    {{ periodo.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Centro de Custo</label>
+                            <select name="centro_custo" class="form-select select2">
+                                <option value="">Sem centro de custo</option>
+                                {% for cc in centros_custo %}
+                                <option value="{{ cc.id }}" {% if form.centro_custo.value == cc.id %}selected{% endif %}>
+                                    {{ cc.codigo }} - {{ cc.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Referência Externa</label>
+                            <input type="text" name="referencia" class="form-control" 
+                                   value="{{ form.referencia.value|default:'' }}" placeholder="Nº factura fornecedor, etc.">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descrição <span class="text-danger">*</span></label>
+                            <textarea name="descricao" class="form-control" rows="2" required 
+                                      placeholder="Descrição do lançamento...">{{ form.descricao.value|default:'' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Partidas (Itens do Lançamento) -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0"><i class="bi bi-list-columns me-2"></i>Partidas (Débito/Crédito)</h5>
+                    <button type="button" class="btn btn-primary btn-sm" id="addPartida">
+                        <i class="bi bi-plus-lg me-1"></i> Adicionar Linha
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="partidasContainer">
+                        <!-- Partida Débito Template -->
+                        <div class="partida-row debito" data-index="0">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-5">
+                                    <label class="form-label">Conta PGCA (Débito)</label>
+                                    <select name="partidas[0][conta]" class="form-select select2-conta conta-select" required>
+                                        <option value="">Seleccione a conta...</option>
+                                        {% for conta in contas %}
+                                        <option value="{{ conta.id }}" data-codigo="{{ conta.codigo }}" data-descricao="{{ conta.descricao }}">
+                                            {{ conta.codigo }} - {{ conta.descricao }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <small class="conta-info"></small>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Valor Débito</label>
+                                    <div class="input-group">
+                                        <input type="number" name="partidas[0][debito]" class="form-control debito-input" 
+                                               step="0.01" min="0" placeholder="0,00">
+                                        <span class="input-group-text">Kz</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Valor Crédito</label>
+                                    <div class="input-group">
+                                        <input type="number" name="partidas[0][credito]" class="form-control credito-input" 
+                                               step="0.01" min="0" placeholder="0,00">
+                                        <span class="input-group-text">Kz</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-1">
+                                    <button type="button" class="btn btn-outline-danger btn-sm remove-partida" disabled>
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Partida Crédito Template -->
+                        <div class="partida-row credito" data-index="1">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-5">
+                                    <label class="form-label">Conta PGCA (Crédito)</label>
+                                    <select name="partidas[1][conta]" class="form-select select2-conta conta-select" required>
+                                        <option value="">Seleccione a conta...</option>
+                                        {% for conta in contas %}
+                                        <option value="{{ conta.id }}" data-codigo="{{ conta.codigo }}" data-descricao="{{ conta.descricao }}">
+                                            {{ conta.codigo }} - {{ conta.descricao }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <small class="conta-info"></small>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Valor Débito</label>
+                                    <div class="input-group">
+                                        <input type="number" name="partidas[1][debito]" class="form-control debito-input" 
+                                               step="0.01" min="0" placeholder="0,00">
+                                        <span class="input-group-text">Kz</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Valor Crédito</label>
+                                    <div class="input-group">
+                                        <input type="number" name="partidas[1][credito]" class="form-control credito-input" 
+                                               step="0.01" min="0" placeholder="0,00">
+                                        <span class="input-group-text">Kz</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-1">
+                                    <button type="button" class="btn btn-outline-danger btn-sm remove-partida" disabled>
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alerta Equilíbrio -->
+                    <div class="alert alert-danger mt-3 d-none" id="alertDesequilibrio">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Atenção:</strong> Os totais de débito e crédito devem ser iguais (partidas dobradas).
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Totais -->
+            <div class="totais-box mb-4">
+                <h5 class="mb-3"><i class="bi bi-calculator me-2"></i>Resumo do Lançamento</h5>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Total Débito:</span>
+                    <strong id="totalDebito">0,00 Kz</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Total Crédito:</span>
+                    <strong id="totalCredito">0,00 Kz</strong>
+                </div>
+                <hr class="my-2" style="border-color: rgba(255,255,255,0.3);">
+                <div class="d-flex justify-content-between">
+                    <span>Diferença:</span>
+                    <strong id="diferenca">0,00 Kz</strong>
+                </div>
+                <div class="mt-3 text-center" id="statusEquilibrio">
+                    <span class="badge bg-warning text-dark">Aguardando valores</span>
+                </div>
+            </div>
+
+            <!-- Acções -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary" id="btnGuardar">
+                            <i class="bi bi-check-lg me-1"></i> Guardar Lançamento
+                        </button>
+                        <button type="submit" name="save_add" value="1" class="btn btn-outline-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Guardar e Adicionar Outro
+                        </button>
+                        <a href="{% url 'contabilidade:lancamento_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg me-1"></i> Cancelar
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ajuda -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-question-circle me-2"></i>Ajuda</h6>
+                </div>
+                <div class="card-body small">
+                    <p><strong>Partidas Dobradas:</strong> Todo lançamento deve ter débito igual ao crédito.</p>
+                    <p><strong>Exemplo:</strong> Venda a pronto pagamento:</p>
+                    <ul class="mb-2">
+                        <li>Débito: 4.1.1 (Caixa) - 10.000 Kz</li>
+                        <li>Crédito: 7.1.1 (Vendas) - 10.000 Kz</li>
+                    </ul>
+                    <p class="mb-0"><strong>Classes PGCA:</strong></p>
+                    <small>1-Meios Fixos, 2-Existências, 3-Terceiros, 4-Meios Monetários, 5-Capital, 6-Custos, 7-Proveitos, 8-Resultados</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let partidaIndex = 2;
+
+// Adicionar nova partida
+document.getElementById('addPartida').addEventListener('click', function() {
+    const container = document.getElementById('partidasContainer');
+    const template = `
+        <div class="partida-row" data-index="${partidaIndex}">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label">Conta PGCA</label>
+                    <select name="partidas[${partidaIndex}][conta]" class="form-select select2-conta conta-select" required>
+                        <option value="">Seleccione a conta...</option>
+                        {% for conta in contas %}
+                        <option value="{{ conta.id }}" data-codigo="{{ conta.codigo }}">{{ conta.codigo }} - {{ conta.descricao }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Valor Débito</label>
+                    <div class="input-group">
+                        <input type="number" name="partidas[${partidaIndex}][debito]" class="form-control debito-input" step="0.01" min="0" placeholder="0,00">
+                        <span class="input-group-text">Kz</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Valor Crédito</label>
+                    <div class="input-group">
+                        <input type="number" name="partidas[${partidaIndex}][credito]" class="form-control credito-input" step="0.01" min="0" placeholder="0,00">
+                        <span class="input-group-text">Kz</span>
+                    </div>
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-partida">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', template);
+    
+    // Reinicializar Select2 para nova linha
+    $(container).find(`[data-index="${partidaIndex}"] .select2-conta`).select2({
+        theme: 'bootstrap-5',
+        width: '100%'
+    });
+    
+    partidaIndex++;
+    updateTotais();
+    updateRemoveButtons();
+});
+
+// Remover partida
+document.getElementById('partidasContainer').addEventListener('click', function(e) {
+    if (e.target.closest('.remove-partida')) {
+        const row = e.target.closest('.partida-row');
+        row.remove();
+        updateTotais();
+        updateRemoveButtons();
+    }
+});
+
+// Calcular totais em tempo real
+document.getElementById('partidasContainer').addEventListener('input', function(e) {
+    if (e.target.classList.contains('debito-input') || e.target.classList.contains('credito-input')) {
+        updateTotais();
+    }
+});
+
+function updateTotais() {
+    let totalDebito = 0;
+    let totalCredito = 0;
+    
+    document.querySelectorAll('.debito-input').forEach(input => {
+        totalDebito += parseFloat(input.value) || 0;
+    });
+    
+    document.querySelectorAll('.credito-input').forEach(input => {
+        totalCredito += parseFloat(input.value) || 0;
+    });
+    
+    const diferenca = totalDebito - totalCredito;
+    
+    document.getElementById('totalDebito').textContent = totalDebito.toLocaleString('pt-AO', {minimumFractionDigits: 2}) + ' Kz';
+    document.getElementById('totalCredito').textContent = totalCredito.toLocaleString('pt-AO', {minimumFractionDigits: 2}) + ' Kz';
+    document.getElementById('diferenca').textContent = Math.abs(diferenca).toLocaleString('pt-AO', {minimumFractionDigits: 2}) + ' Kz';
+    
+    const statusEl = document.getElementById('statusEquilibrio');
+    const alertEl = document.getElementById('alertDesequilibrio');
+    const btnGuardar = document.getElementById('btnGuardar');
+    
+    if (totalDebito === 0 && totalCredito === 0) {
+        statusEl.innerHTML = '<span class="badge bg-warning text-dark">Aguardando valores</span>';
+        alertEl.classList.add('d-none');
+        btnGuardar.disabled = true;
+    } else if (Math.abs(diferenca) < 0.01) {
+        statusEl.innerHTML = '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Equilibrado</span>';
+        alertEl.classList.add('d-none');
+        btnGuardar.disabled = false;
+    } else {
+        statusEl.innerHTML = '<span class="badge bg-danger"><i class="bi bi-exclamation-circle me-1"></i>Desequilibrado</span>';
+        alertEl.classList.remove('d-none');
+        btnGuardar.disabled = true;
+    }
+}
+
+function updateRemoveButtons() {
+    const rows = document.querySelectorAll('.partida-row');
+    rows.forEach(row => {
+        const btn = row.querySelector('.remove-partida');
+        btn.disabled = rows.length <= 2;
+    });
+}
+
+// Inicializar Select2 para contas
+$(document).ready(function() {
+    $('.select2-conta').select2({
+        theme: 'bootstrap-5',
+        width: '100%',
+        placeholder: 'Seleccione a conta...'
+    });
+    
+    updateTotais();
+    updateRemoveButtons();
+});
+</script>
+{% endblock %}
